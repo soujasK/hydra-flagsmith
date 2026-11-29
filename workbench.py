@@ -2,13 +2,16 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import hashlib
+import hmac
 import json
 import os
+import secrets
 from pathlib import Path
 import re
 import sqlite3
 import time
-from threading import Lock
+from threading import Lock, Thread
 from uuid import uuid4
 
 from semantic import summarize
@@ -17,7 +20,7 @@ from hydra import (DEFAULT_FAMILIES, FAMILIES, ROOT, STRATEGIES, CampaignCoverag
                    replay, run_campaign, spec_proposal, versions)
 from controlplane import (COHORT_FLAG, GUARDRAIL_EVENT, PRIMARY_EVENT, STRATEGY_FLAG, ControlPlane,
                           branch_outcome, decide, run_trial)
-from cohort import RELEASE, SLOTS, fixture_from_document, gate
+from cohort import RELEASE, SLOTS, cohort_identities, evaluate_cohort, experiment_rollouts, fixture_from_document, gate
 
 POOL = ThreadPoolExecutor(max_workers=2)
 TRIAL_POOL = ThreadPoolExecutor(max_workers=1)
@@ -25,6 +28,10 @@ PLANE = ControlPlane()
 TRIAL_LOCK = Lock()
 TRIAL = {"state": "idle"}
 COHORT_LOCK = Lock()
+EDIT_LOCK = Lock()
+EDIT_GUARD = {"state": "off", "events": []}
+WEBHOOK_URL = os.environ.get("HYDRA_WEBHOOK_URL")
+WEBHOOK_PATH = "/api/flagsmith-webhook"
 DB = Path(os.environ.get("HYDRA_DB", ROOT / "hydra.sqlite"))
 ACTIVE = ("queued", "running", "cancelling")
 SANDBOX_KEY = Path(os.environ.get("HYDRA_SANDBOX_KEY_FILE", ROOT / ".hydra-local/sandbox-key"))
@@ -222,6 +229,79 @@ def dashboard_url(path=""):
     return f"http://localhost:{int(os.environ.get('HYDRA_FLAGSMITH_PORT', '8000'))}{path}"
 
 
+def experiment_assignment(document, identities):
+    """Python SDK assignment of the experiment cohort: (value, variant) per identity."""
+    _, rows = evaluate_cohort(document, STRATEGY_FLAG, identities, ["python"])
+    results = rows["python"].get("results") or []
+    return [(canonical(item.get("value")), item.get("variant")) for item in results]
+
+
+def edit_guard_setup():
+    """Register a signed Flagsmith environment webhook that reports every flag edit to HYDRA."""
+    if not WEBHOOK_URL or not PLANE.config:
+        EDIT_GUARD.update(state="off", reason="Set HYDRA_WEBHOOK_URL to a URL Flagsmith can reach.")
+        return
+    for _ in range(36):  # Flagsmith may still be starting
+        try:
+            PLANE.admin()[0].call("GET", "/organisations/")
+            break
+        except OSError as error:
+            if getattr(error, "code", None):  # an HTTP status means Flagsmith is up
+                break
+            time.sleep(5)
+    try:
+        api, config = PLANE.admin()
+        key = config["environment_key"]
+        hooks = api.call("GET", f"/environments/{key}/webhooks/")
+        for hook in (hooks.get("results", []) if isinstance(hooks, dict) else hooks or []):
+            if hook.get("url") == WEBHOOK_URL:
+                api.call("DELETE", f"/environments/{key}/webhooks/{hook['id']}/")
+        secret = secrets.token_hex(24)
+        hook = api.call("POST", f"/environments/{key}/webhooks/", {"url": WEBHOOK_URL, "enabled": True, "secret": secret})
+        baseline = PLANE.environment_document()
+        identities = cohort_identities(400)
+        with EDIT_LOCK:
+            EDIT_GUARD.update(state="watching", secret=secret, webhook_id=hook["id"], url=WEBHOOK_URL,
+                              baseline=baseline, assignment=experiment_assignment(baseline, identities),
+                              identities=identities, reason=None)
+    except Exception as error:
+        EDIT_GUARD.update(state="error", reason=f"Webhook registration failed ({type(error).__name__}).")
+
+
+def edit_guard_event(payload):
+    """Re-capture the environment after a Flagsmith edit and measure who changed variation."""
+    data = payload.get("data") if isinstance(payload, dict) else None
+    data = data if isinstance(data, dict) else {}
+    state = data.get("new_state") or data.get("previous_state") or {}
+    feature = ((state.get("feature") or {}).get("name") if isinstance(state, dict) else None) or "unknown"
+    changed_by = data.get("changed_by") if isinstance(data.get("changed_by"), str) else None
+    with EDIT_LOCK:
+        if EDIT_GUARD.get("state") != "watching":
+            return
+        try:
+            after = PLANE.environment_document()
+            identities = EDIT_GUARD["identities"]
+            before_rows, after_rows = EDIT_GUARD["assignment"], experiment_assignment(after, identities)
+            moved_value = sum(1 for a, b in zip(before_rows, after_rows) if a[0] != b[0])
+            moved_variant = sum(1 for a, b in zip(before_rows, after_rows) if a[1] != b[1])
+            running = bool(experiment_rollouts(after, STRATEGY_FLAG))
+            event = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "event": payload.get("event_type"),
+                     "feature": feature, "changed_by": changed_by, "cohort": len(identities),
+                     "moved_value": moved_value, "moved_variant": moved_variant,
+                     "moved_share": round(max(moved_value, moved_variant) / len(identities), 4),
+                     "experiment_running": running, "snapshot": digest(after)}
+            EDIT_GUARD.update(baseline=after, assignment=after_rows)
+        except Exception as error:
+            event = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "feature": feature,
+                     "error": type(error).__name__}
+        EDIT_GUARD["events"] = [event, *EDIT_GUARD["events"]][:25]
+
+
+def edit_guard_state():
+    return {key: EDIT_GUARD.get(key) for key in ("state", "reason", "url", "events")} | {
+        "cohort": len(EDIT_GUARD.get("identities") or [])}
+
+
 def control_plane_state():
     config = PLANE.config
     if not config:
@@ -342,6 +422,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_data(saved)
             except (OSError, KeyError, ValueError):
                 return self.send_data({"error": "Saved comparison unavailable. Run the selected releases to collect evidence."}, 503)
+        if path == "/api/edit-guard":
+            return self.send_data(edit_guard_state())
         if path == "/api/sdk-matrix":
             try:
                 return self.send_data(json.loads((ROOT / "audit/sdk-experiment-matrix.json").read_bytes()))
@@ -432,6 +514,20 @@ class Handler(BaseHTTPRequestHandler):
             time.sleep(0.5)
 
     def do_POST(self):
+        if self.path == WEBHOOK_PATH:
+            # Called by Flagsmith from its own network: authenticated by the HMAC signature, not by Host.
+            length = int(self.headers.get("Content-Length", "0") or 0)
+            body = self.rfile.read(length) if 0 < length <= 65536 else b""
+            secret = EDIT_GUARD.get("secret")
+            expected = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest() if secret else None
+            if not expected or not hmac.compare_digest(expected, self.headers.get("X-Flagsmith-Signature", "")):
+                return self.send_data({"error": "Invalid signature."}, 401)
+            try:
+                payload = json.loads(body)
+            except ValueError:
+                return self.send_data({"error": "Invalid JSON."}, 400)
+            Thread(target=edit_guard_event, args=(payload,), daemon=True).start()
+            return self.send_data({"accepted": True}, 202)
         origin = f"http://127.0.0.1:{self.server.server_port}"
         if not self.safe_host() or self.headers.get("Origin", origin) != origin:
             return self.send_data({"error": "Only local requests are accepted."}, 403)
@@ -663,6 +759,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve():
     initialize()
+    Thread(target=edit_guard_setup, daemon=True).start()
     port = int(os.environ.get("HYDRA_PORT", "8765"))
     bind = os.environ.get("HYDRA_BIND", "127.0.0.1")
     with ThreadingHTTPServer((bind, port), Handler) as server:

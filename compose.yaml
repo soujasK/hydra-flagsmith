@@ -26,6 +26,8 @@ services:
       DJANGO_SECRET_KEY: ${FLAGSMITH_DJANGO_SECRET:?Set a local Django secret}
       # Open-source Flagsmith Experimentation, storing SDK events in the Flagsmith PostgreSQL database.
       EXPERIMENTATION_ENABLED: "true"
+      # Flagsmith blocks webhooks to private addresses (SSRF protection); allow only the HYDRA workbench.
+      SSRF_ALLOWED_HOSTS: workbench.hydra.test
     ports:
       - "127.0.0.1:${HYDRA_FLAGSMITH_PORT:-8000}:8000"
     depends_on:
@@ -33,6 +35,10 @@ services:
         condition: service_healthy
   workbench:
     profiles: [workbench]
+    networks:
+      default:
+        # Dotted alias so Flagsmith's URL validator accepts the edit-guard webhook URL.
+        aliases: [workbench.hydra.test]
     build: .
     environment:
       HYDRA_PORT: ${HYDRA_PORT:-8765}
@@ -40,6 +46,8 @@ services:
       HYDRA_SANDBOX_KEY_FILE: /sandbox/sandbox-key
       HYDRA_CONTROL_PLANE_FILE: /sandbox/control-plane.json
       HYDRA_SANDBOX_URL: http://flagsmith:8000/api/v1/
+      # Flagsmith calls this signed webhook on every flag edit (edit guard).
+      HYDRA_WEBHOOK_URL: http://workbench.hydra.test:${HYDRA_PORT:-8765}/api/flagsmith-webhook
     ports:
       - "127.0.0.1:${HYDRA_PORT:-8765}:${HYDRA_PORT:-8765}"
     volumes:

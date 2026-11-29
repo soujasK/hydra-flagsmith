@@ -610,7 +610,10 @@ async function experimentsView(token) {
   const releases = element('section', undefined, {class:'experiment-panel', 'aria-labelledby':'matrix-heading'});
   const releasesBody = element('div', 'Loading the SDK release matrix…', {role:'status'});
   releases.append(element('h2', 'Every official SDK release vs this experiment', {id:'matrix-heading'}), releasesBody);
-  view.append(plane, experiment, releases, safety);
+  const guard = element('section', undefined, {class:'experiment-panel', 'aria-labelledby':'guard-heading'});
+  const guardBody = element('div', 'Connecting to the Flagsmith webhook…', {role:'status'});
+  guard.append(element('h2', 'Edit guard · every Flagsmith edit, measured', {id:'guard-heading'}), guardBody);
+  view.append(plane, guard, experiment, releases, safety);
   let safetyControls;
   let planeState, policyOpen = false;
 
@@ -768,6 +771,34 @@ async function experimentsView(token) {
     };
   }
 
+  let guardSeen;
+  async function loadGuard() {
+    const data = await api('edit-guard');
+    if (token !== generation) return;
+    const key = JSON.stringify(data.events?.[0] ?? null) + data.state;
+    if (key === guardSeen) return;
+    guardSeen = key;
+    const items = [element('p', data.state === 'watching'
+      ? 'Self-hosted Flagsmith calls HYDRA through a signed environment webhook on every flag change. HYDRA re-captures the environment and measures how many of '
+        + data.cohort + ' experiment identities changed variation because of that edit.'
+      : 'Edit guard ' + data.state + (data.reason ? ' · ' + data.reason : ''))];
+    const latest = data.events?.[0];
+    if (latest && !latest.error) {
+      const banner = element('div', undefined, {class:'decision ' + (latest.moved_variant ? 'decision-hold_guardrail_breached' : 'decision-ship_variation')});
+      banner.append(element('strong', latest.moved_variant
+          ? 'Last edit moved ' + latest.moved_variant + ' of ' + latest.cohort + ' users (' + percent(latest.moved_share) + ') between variations'
+          : 'Last edit moved nobody in the running experiment'),
+        element('span', latest.feature + ' · ' + (latest.event ?? 'edit') + (latest.changed_by ? ' by ' + latest.changed_by : '') + ' · ' + latest.at.replace('T', ' ').replace('Z', ' UTC')));
+      items.push(banner);
+    }
+    if (data.events?.length) items.push(dataTable(['When (UTC)', 'Flag edited', 'Changed by', 'Users moved', 'Share', 'Experiment'],
+      data.events.map(event => event.error ? [event.at.slice(11, 19), event.feature, '—', 'error', event.error, '—']
+        : [event.at.slice(11, 19), event.feature, event.changed_by ?? '—', event.moved_variant + ' / ' + event.cohort, percent(event.moved_share),
+           event.experiment_running ? 'running' : 'not running']), 'Flagsmith edits measured by HYDRA'));
+    else if (data.state === 'watching') items.push(element('p', 'No edits yet. Change any flag in the Flagsmith dashboard and it appears here within seconds.', {class:'mono'}));
+    guardBody.replaceChildren(...items);
+  }
+
   const verdicts = {COHORT_STABLE:['safe', 'Safe'], COHORT_STABLE_ATTRIBUTION_GAINED:['safe', 'Safe'], REFERENCE:['reference', 'Reference'],
     ATTRIBUTION_LOST:['keys', 'No variant keys'], ATTRIBUTION_UNAVAILABLE:['keys', 'No variant keys'],
     COHORT_MOVED:['moved', 'Experiment invisible · users reassigned'], CANDIDATE_CRASHES:['crash', 'SDK crashes'], EXECUTION_FAILURE:['na', 'Not evaluated']};
@@ -833,11 +864,13 @@ async function experimentsView(token) {
   let gateEnabled = planeState?.flags?.hydra_cohort_gate?.enabled;
   planePoll = setInterval(async () => {
     try {
+      loadGuard().catch(() => {});
       await loadPlane();
       const enabled = planeState?.flags?.hydra_cohort_gate?.enabled;
       if (enabled !== gateEnabled) { gateEnabled = enabled; renderSafety(); }
     } catch (error) { /* keep the last flag readout */ }
-  }, 5000);
+  }, 3000);
+  loadGuard().catch(error => { guardBody.textContent = error.message; });
   try { await loadExperiment(); } catch (error) { experimentBody.textContent = error.message; }
 }
 
