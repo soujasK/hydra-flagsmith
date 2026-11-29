@@ -61,14 +61,12 @@ Re-run the realism scenarios with `python docs/edit_guard_realism.py` (it restor
 
 HYDRA is packaged as a GitHub Action. It is verified on **self-hosted, open-source Flagsmith 2.294.0 and on Flagsmith Cloud**, works with **any official Node or Python SDK release**, and comments its verdict on the pull request.
 
-**Zero-config mode.** Point it at the manifest that pins your SDK. On every pull request it reads the release on the base branch and in the pull request, and gates exactly that change (Dependabot and Renovate bumps included):
+**Zero-config mode.** Add one secret (your server-side key, `ser.…`, as `FLAGSMITH_SERVER_KEY`) and this one file. Nothing else to configure:
 
 ```yaml
 # .github/workflows/flagsmith-sdk-upgrade.yml
 name: Flagsmith SDK upgrade gate
-on:
-  pull_request:
-    paths: [package.json]
+on: pull_request
 permissions:
   contents: read
   pull-requests: write
@@ -78,11 +76,11 @@ jobs:
     steps:
       - uses: soujasK/hydra-flagsmith@main
         with:
-          sdk-manifest: package.json                                 # or requirements.txt
-          flagsmith-api-url: https://flags.example.com/api/v1/       # your self-hosted Flagsmith, or https://edge.api.flagsmith.com/api/v1/ for Cloud
-          flagsmith-server-key: ${{ secrets.FLAGSMITH_SERVER_KEY }}  # server-side key (ser.…)
-          feature: checkout_layout                                   # feature with the running experiment
+          flagsmith-server-key: ${{ secrets.FLAGSMITH_SERVER_KEY }}
+          # flagsmith-api-url: https://flags.example.com/api/v1/   # only for self-hosted; Flagsmith Cloud is the default
 ```
+
+On every pull request HYDRA finds every `package.json` and `requirements*.txt` the pull request changed (any directory, monorepos included), reads the Flagsmith SDK release before and after, finds every running experiment in your environment, gates each change against each experiment, and comments the verdict. Pull requests that don't touch the Flagsmith SDK pass in seconds without a comment. Optional inputs (`feature`, `sdk-manifest`, `baseline`/`candidate`, `cohort-identities`, …) are listed below.
 
 This repository runs exactly that on its [example services](examples/). Open pull requests show the comments: [Node 8.1.1 → 9.5.0 ✅](https://github.com/soujasK/hydra-flagsmith/pull/1), [Python 5.5.0 → 6.7.0 ✅](https://github.com/soujasK/hydra-flagsmith/pull/2), [rollback to Node 8.0.1 ❌](https://github.com/soujasK/hydra-flagsmith/pull/3), [Node 8.1.1 → 9.2.0 ❌](https://github.com/soujasK/hydra-flagsmith/pull/4).
 
@@ -127,9 +125,11 @@ No network access in CI? Freeze the experiment once with `FLAGSMITH_SERVER_KEY=s
 | Input | Default | Meaning |
 | --- | --- | --- |
 | `fixture` | | Frozen cohort fixture. Use this or the live inputs. |
-| `flagsmith-api-url`, `flagsmith-server-key`, `feature` | | Capture the running experiment live. |
-| `sdk-manifest` | | `package.json` or `requirements.txt`. Detects the baseline and candidate releases from the pull request. |
-| `baseline`, `candidate` | `8.1.1`, `current` | Any official release as `node@X.Y.Z` or `python@X.Y.Z`, installed on demand. |
+| `flagsmith-server-key` | | **Required** for live mode: server-side key from a secret. |
+| `flagsmith-api-url` | Flagsmith Cloud | Set for self-hosted Flagsmith. |
+| `feature` | auto | Limit the gate to one experiment. By default every running experiment is checked. |
+| `sdk-manifest` | auto | Limit detection to one manifest. By default every changed `package.json` / `requirements*.txt` is checked. |
+| `baseline`, `candidate` | auto | Explicit releases (`node@X.Y.Z`, `python@X.Y.Z`), installed on demand. Skips detection. |
 | `cohort-identities` | `400` | Identities evaluated in every SDK (10–5000). |
 | `max-moved-identities` | `0` | Identities allowed to change variation. |
 | `fail-on-unsafe` | `true` | Set to `false` to report without failing. |

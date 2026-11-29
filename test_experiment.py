@@ -185,6 +185,17 @@ class ReusableGate(unittest.TestCase):
             report, code = gate(load(), "8.1.1", "8.1.0", include_what_if=False)
         self.assertEqual((report["classification"], code), ("CANDIDATE_CRASHES", 1))
 
+    def test_zero_config_driver_detects_manifests_and_explicit_mode(self):
+        import os
+        import action_gate
+        self.assertTrue(action_gate.MANIFEST.search("services/api/package.json"))
+        self.assertTrue(action_gate.MANIFEST.search("requirements-prod.txt"))
+        self.assertFalse(action_gate.MANIFEST.search("package.json.bak"))
+        with patch.dict(os.environ, {"INPUT_BASELINE": "node@8.1.1", "INPUT_CANDIDATE": "node@9.5.0"}):
+            self.assertEqual(action_gate.pairs({}), [{"manifest": None, "baseline": "node@8.1.1", "candidate": "node@9.5.0"}])
+        with patch.dict(os.environ, {"INPUT_BASELINE": "", "INPUT_CANDIDATE": ""}):
+            self.assertEqual(action_gate.pairs({}), [])
+
     def test_live_capture_requires_a_server_side_key(self):
         result = self.run_cli("cohort-capture", "unused.json", "--api-url", "http://127.0.0.1:9/api/v1/",
                               "--feature", "f", env={"FLAGSMITH_SERVER_KEY": "client-side-key"})
