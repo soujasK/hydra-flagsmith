@@ -1,6 +1,6 @@
 # Judge readiness
 
-> **Update, 29 Nov 2026 (supersedes the items below where they differ):** hosted GitHub Actions runs are verified (green on every push), the public repository and four demo pull requests are live, Flagsmith Cloud and 400 real identities are verified, and the demo video is published at https://youtu.be/HFjLzaLvWjw. The current evidence is in the README section [What's verified, and what isn't](../README.md#whats-verified-and-what-isnt).
+> **Update, 29 Nov 2026 (supersedes the items below where they differ):** hosted GitHub Actions runs are verified (green on every push), the public repository and four demo pull requests are live, Flagsmith Cloud and 400 real identities are verified, and the demo video is published at https://youtu.be/nt4ThpBEu40. The current evidence is in the README section [What's verified, and what isn't](../README.md#whats-verified-and-what-isnt).
 
 | Criterion | Status | Evidence and remediation | Remaining concern |
 | --- | --- | --- | --- |
