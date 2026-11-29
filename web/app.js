@@ -608,7 +608,7 @@ async function experimentsView(token) {
   const safetyBody = element('div');
   safety.append(element('h2', 'Experiment safety gate · SDK upgrades', {id:'safety-heading'}), safetyBody);
   view.append(plane, experiment, safety);
-  let planeState;
+  let planeState, policyOpen = false;
 
   async function loadPlane() {
     const state = await api('control-plane');
@@ -621,6 +621,8 @@ async function experimentsView(token) {
           name === 'hydra_gate_policy' ? 'JSON · ' + Object.keys(state.policy).length + ' keys' : JSON.stringify(flag.value),
           flag.variant ?? '—', flag.source + (flag.experiment ? ' · experiment ' + flag.experiment.name : '')]), 'HYDRA control-plane flags'));
     const policy = element('details');
+    policy.open = policyOpen;
+    policy.ontoggle = () => { policyOpen = policy.open; };
     policy.append(element('summary', 'Gate policy served by hydra_gate_policy · ' + state.policy_source), pretty(state.policy));
     const links = element('p');
     links.append(link('Edit these flags in Flagsmith ↗', state.dashboard), document.createTextNode('   '),
