@@ -1,5 +1,7 @@
 # Judge readiness
 
+> **Update, 29 Nov 2026 (supersedes the items below where they differ):** hosted GitHub Actions runs are verified (green on every push), the public repository and four demo pull requests are live, Flagsmith Cloud and 400 real identities are verified, and the demo video is published at https://youtu.be/HFjLzaLvWjw. The current evidence is in the README section [What's verified, and what isn't](../README.md#whats-verified-and-what-isnt).
+
 | Criterion | Status | Evidence and remediation | Remaining concern |
 | --- | --- | --- | --- |
 | Use of Flagsmith | VERIFIED locally | A live capture feeds four portable checkout cases. Open a case to compare two Node releases and replay the downloaded input with the same CLI evaluator. The browser and CLI reports matched in full. [Fresh run](release-verification/checkout-upgrade/clean-replay.log) | Portable checkout supports the provisioned rule shape. Historical rediscovery uses a separate generated fixture. |

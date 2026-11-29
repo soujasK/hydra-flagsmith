@@ -1,5 +1,7 @@
 # HYDRA demo
 
+> **Update, 29 Nov 2026 (supersedes the items below where they differ):** hosted GitHub Actions runs are verified (green on every push), the public repository and four demo pull requests are live, Flagsmith Cloud and 400 real identities are verified, and the demo video is published at https://youtu.be/HFjLzaLvWjw. The current evidence is in the README section [What's verified, and what isn't](README.md#whats-verified-and-what-isnt).
+
 [Recorded local demonstration](demo/HYDRA-track3.mp4). The recording uses the running workbench, downloaded fixtures, fresh CLI results, captions and synthesized English narration.
 
 ## In the recording
