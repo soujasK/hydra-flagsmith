@@ -310,3 +310,46 @@ def gate_summary(report, code):
     if report.get("snapshot"):
         lines.append("Evaluated document SHA-256  " + report["snapshot"])
     return "\n".join(lines)
+
+
+VERDICTS = {0: "✅ Safe to upgrade", 1: "❌ Upgrade would corrupt the running experiment", 2: "⚠️ Gate could not run"}
+
+
+def gate_markdown(report, code):
+    """Markdown report for a GitHub step summary or pull-request comment."""
+    lines = [f"### HYDRA experiment safety gate: {VERDICTS.get(code, code)}", "",
+             f"**{report['classification']}** (exit {code}): {report['reason'].replace('_', ' ')}.", ""]
+    if report.get("feature"):
+        rollout = report.get("rollout") or {}
+        experiment = (rollout.get("experiment") or {})
+        name = experiment.get("name") if isinstance(experiment, dict) else None
+        lines.append(f"Feature `{report['feature']}`" + (f" · experiment *{name}*" if name else "")
+                     + f" · cohort of {report.get('cohort_size', '?')} identities"
+                     + f" · `{report.get('baseline_slot')}` → `{report.get('candidate_slot')}`")
+        lines.append("")
+    sdks = report.get("sdks") or {}
+    if sdks:
+        lines += ["| Role | SDK | Values served | Variant keys reported |", "| --- | --- | --- | --- |"]
+        for slot, row in sdks.items():
+            role = ("Baseline" if slot == report.get("baseline_slot") else
+                    "Candidate" if slot == report.get("candidate_slot") else "Reference")
+            values = " · ".join(f"{k} {v}" for k, v in (row.get("values") or {}).items()) or row.get("status", "")
+            keys = " · ".join(f"{k} {v}" for k, v in (row.get("variants") or {}).items()) or "—"
+            lines.append(f"| {role} | {row.get('sdk', '')} {row.get('version', '')} | {values} | {keys} |")
+        lines.append("")
+    if "moved_identities" in report:
+        lines.append(f"- Identities moved between variations: **{report['moved_identities']}** / {report['cohort_size']}")
+        lines.append(f"- Variant attribution lost: **{report['attribution_lost']}** · gained: {report['attribution_gained']}")
+    health = report.get("split_health")
+    if health:
+        lines.append(f"- Split health: χ² {health['chi_square']}, p {health['p_value']} · "
+                     + ("**sample ratio mismatch**" if health["sample_ratio_mismatch"] else "no sample ratio mismatch"))
+    if report.get("what_if"):
+        lines += ["", "<details><summary>What would an edit to the running experiment do?</summary>", "",
+                  "| Edit | Identities that change variation | Share |", "| --- | --- | --- |"]
+        lines += [f"| {row['edit']} | {row['moved_variant']} | {row['moved_share']:.1%} |" for row in report["what_if"]]
+        lines += ["", "</details>"]
+    if report.get("snapshot"):
+        lines += ["", f"<sub>Evaluated environment document SHA-256 `{report['snapshot']}` · "
+                      "[HYDRA](https://github.com/soujasK/hydra-flagsmith)</sub>"]
+    return "\n".join(lines)

@@ -1,0 +1,115 @@
+name: HYDRA Flagsmith experiment safety gate
+description: Fail CI when a Flagsmith SDK upgrade would move users between variations of a running experiment or stop reporting variant keys.
+author: soujasK
+branding:
+  icon: shield
+  color: purple
+
+inputs:
+  fixture:
+    description: Path to a frozen cohort fixture (from `hydra.py cohort-capture`). Use this or the live inputs below.
+    required: false
+  flagsmith-api-url:
+    description: Flagsmith API base for a live capture, e.g. https://flags.example.com/api/v1/ (self-hosted) or https://edge.api.flagsmith.com/api/v1/ (cloud).
+    required: false
+  flagsmith-server-key:
+    description: Server-side environment key (ser.…) for a live capture. Pass it from a secret.
+    required: false
+  feature:
+    description: Feature with the running experiment (required for a live capture).
+    required: false
+  baseline:
+    description: SDK release you run today (python, 8.1.0, 8.1.1 or current).
+    default: "8.1.1"
+  candidate:
+    description: SDK release you want to upgrade to (python, 8.1.0, 8.1.1 or current = Node 9.5.0).
+    default: current
+  cohort-identities:
+    description: Number of synthetic identities to evaluate in every SDK (10–5000).
+    default: "400"
+  max-moved-identities:
+    description: Identities allowed to change variation before the gate fails.
+    default: "0"
+  fail-on-unsafe:
+    description: Fail the step when the gate does not pass. Set to "false" to only report.
+    default: "true"
+
+outputs:
+  classification:
+    description: Gate classification, e.g. COHORT_STABLE, COHORT_MOVED, ATTRIBUTION_LOST.
+    value: ${{ steps.gate.outputs.classification }}
+  exit-code:
+    description: 0 safe, 1 unsafe, 2 the gate could not run.
+    value: ${{ steps.gate.outputs.exit-code }}
+  moved-identities:
+    description: Identities whose variation would change.
+    value: ${{ steps.gate.outputs.moved-identities }}
+  report:
+    description: Path to the full JSON report.
+    value: ${{ steps.gate.outputs.report }}
+  fixture:
+    description: Path to the fixture that was gated (captured or given).
+    value: ${{ steps.gate.outputs.fixture }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+    - name: Install the pinned official Flagsmith SDKs
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        python -m pip install --quiet --disable-pip-version-check -r requirements.txt
+        npm ci --silent --no-audit --no-fund
+    - name: Run the experiment safety gate
+      id: gate
+      shell: bash
+      env:
+        HYDRA: ${{ github.action_path }}/hydra.py
+        INPUT_FIXTURE: ${{ inputs.fixture }}
+        INPUT_API_URL: ${{ inputs.flagsmith-api-url }}
+        FLAGSMITH_SERVER_KEY: ${{ inputs.flagsmith-server-key }}
+        INPUT_FEATURE: ${{ inputs.feature }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_CANDIDATE: ${{ inputs.candidate }}
+        INPUT_COHORT: ${{ inputs.cohort-identities }}
+        INPUT_MAX_MOVED: ${{ inputs.max-moved-identities }}
+        INPUT_FAIL: ${{ inputs.fail-on-unsafe }}
+      run: |
+        out="${RUNNER_TEMP}/hydra"
+        mkdir -p "$out"
+        fixture="$INPUT_FIXTURE"
+        if [ -n "$INPUT_API_URL" ]; then
+          fixture="$out/experiment-cohort.json"
+          rm -f "$fixture"
+          python "$HYDRA" cohort-capture "$fixture" --api-url "$INPUT_API_URL" --feature "$INPUT_FEATURE" || {
+            echo "::error title=HYDRA::Could not capture exactly one running experiment for feature '$INPUT_FEATURE'"
+            echo "exit-code=2" >> "$GITHUB_OUTPUT"; exit 2; }
+        elif [ -z "$fixture" ]; then
+          echo "::error title=HYDRA::Set either 'fixture' or 'flagsmith-api-url' + 'flagsmith-server-key' + 'feature'"
+          echo "exit-code=2" >> "$GITHUB_OUTPUT"; exit 2
+        fi
+        status=0
+        python "$HYDRA" cohort-gate "$fixture" --baseline "$INPUT_BASELINE" --candidate "$INPUT_CANDIDATE" \
+          --cohort-identities "$INPUT_COHORT" --max-moved-identities "$INPUT_MAX_MOVED" \
+          --report "$out/cohort-gate.json" --markdown "$GITHUB_STEP_SUMMARY" --summary || status=$?
+        python - "$out/cohort-gate.json" >> "$GITHUB_OUTPUT" <<'PY'
+        import json, sys
+        report = json.load(open(sys.argv[1]))
+        print("classification=" + report.get("classification", ""))
+        print("moved-identities=" + str(report.get("moved_identities", "")))
+        PY
+        echo "exit-code=$status" >> "$GITHUB_OUTPUT"
+        echo "report=$out/cohort-gate.json" >> "$GITHUB_OUTPUT"
+        echo "fixture=$fixture" >> "$GITHUB_OUTPUT"
+        if [ "$status" -eq 1 ]; then
+          echo "::error title=HYDRA experiment safety gate::$INPUT_BASELINE → $INPUT_CANDIDATE would corrupt the running experiment (see the job summary)"
+        fi
+        if [ "$INPUT_FAIL" = "true" ] && [ "$status" -ne 0 ]; then exit "$status"; fi
+        if [ "$status" -eq 2 ]; then exit 2; fi
+        exit 0

@@ -70,6 +70,24 @@ jobs:
           trap 'kill "$server_pid" || true' EXIT
           curl --fail --silent --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/api/health >/dev/null
           python docs/sandbox_campaign_smoke.py reports/live-checkout
+      - name: Expose the provisioned server key to the action (masked)
+        shell: bash
+        run: |
+          key="$(python -c "import json; print(json.load(open('.hydra-local/control-plane.json'))['server_key'])")"
+          echo "::add-mask::$key"
+          echo "HYDRA_LIVE_SERVER_KEY=$key" >> "$GITHUB_ENV"
+      - name: Gate the live self-hosted experiment with the published action
+        id: live-gate
+        uses: ./
+        with:
+          flagsmith-api-url: http://127.0.0.1:8000/api/v1/
+          flagsmith-server-key: ${{ env.HYDRA_LIVE_SERVER_KEY }}
+          feature: hydra_generator_strategy
+          baseline: "8.1.1"
+          candidate: current
+      - name: Check the live action result
+        shell: bash
+        run: test "${{ steps.live-gate.outputs.exit-code }}" = "0" && test "${{ steps.live-gate.outputs.moved-identities }}" = "0"
       - name: Summarize the verified checkout upgrade
         shell: bash
         run: |
@@ -87,3 +105,35 @@ jobs:
         with:
           name: hydra-verification
           path: reports/
+  action:
+    name: Reusable action (frozen experiment)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Safe upgrade passes
+        id: upgrade
+        uses: ./
+        with:
+          fixture: fixtures/experiment-cohort.json
+          baseline: "8.1.1"
+          candidate: current
+      - name: Unsafe downgrade is caught
+        id: downgrade
+        uses: ./
+        with:
+          fixture: fixtures/experiment-cohort.json
+          baseline: current
+          candidate: "8.1.1"
+          fail-on-unsafe: "false"
+      - name: Missing input is rejected
+        id: invalid
+        continue-on-error: true
+        uses: ./
+      - name: Check action outputs
+        shell: bash
+        run: |
+          test "${{ steps.upgrade.outputs.classification }}" = "COHORT_STABLE_ATTRIBUTION_GAINED"
+          test "${{ steps.upgrade.outputs.exit-code }}" = "0"
+          test "${{ steps.downgrade.outputs.classification }}" = "ATTRIBUTION_LOST"
+          test "${{ steps.downgrade.outputs.exit-code }}" = "1"
+          test "${{ steps.invalid.outcome }}" = "failure"

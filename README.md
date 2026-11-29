@@ -8,7 +8,58 @@ HYDRA is a developer tool for self-hosted, open-source Flagsmith. It answers bot
 2. **Release gate for flag outputs.** It checks that Python and Node return identical flags for the same frozen environment, compares Node releases, and reduces any disagreement to a fixture you can replay in CI.
 3. **HYDRA runs on Flagsmith itself.** Its gate policy, feature rollout and scenario generator are Flagsmith flags in a separate self-hosted project. A real Flagsmith Experiment decides which generator HYDRA uses, and Flagsmith's Bayesian results decide whether to ship it.
 
-[Watch the demo](demo/HYDRA-track3.mp4) · [Final verification matrix](audit/FINAL_VERIFICATION.md)
+[![HYDRA regression](https://github.com/soujasK/hydra-flagsmith/actions/workflows/hydra-regression.yml/badge.svg)](https://github.com/soujasK/hydra-flagsmith/actions/workflows/hydra-regression.yml)
+
+[Watch the demo](demo/HYDRA-track3.mp4) · [Use it in your CI](#add-the-experiment-safety-gate-to-your-ci) · [Final verification matrix](audit/FINAL_VERIFICATION.md)
+
+## Add the experiment safety gate to your CI
+
+HYDRA is packaged as a GitHub Action. It works with **self-hosted Flagsmith and Flagsmith Cloud**. Add it to the pull request that bumps your Flagsmith SDK:
+
+```yaml
+# .github/workflows/flagsmith-experiment-gate.yml
+name: Flagsmith experiment safety gate
+on: pull_request
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: soujasK/hydra-flagsmith@main
+        with:
+          flagsmith-api-url: https://flags.example.com/api/v1/   # your self-hosted Flagsmith (or https://edge.api.flagsmith.com/api/v1/)
+          flagsmith-server-key: ${{ secrets.FLAGSMITH_SERVER_KEY }}  # server-side key (ser.…) of the environment
+          feature: checkout_layout                               # feature with the running experiment
+          baseline: "8.1.1"                                      # Node SDK you run today
+          candidate: current                                     # the upgrade (Node 9.5.0)
+```
+
+What happens:
+
+1. The action fetches the environment document once with the server-side key. It never writes the key into the fixture.
+2. It evaluates the same cohort of identities (400 by default) in the Python SDK and in the baseline and candidate Node SDKs, offline, from identical bytes.
+3. The job **fails** if any identity would change variation, or if the candidate stops reporting the variant keys that exposure events need. It **passes** when assignment is identical.
+4. The job summary shows the verdict, the per-SDK assignment, a sample-ratio-mismatch check and how many users common experiment edits would move:
+
+> ### HYDRA experiment safety gate: ❌ Upgrade would corrupt the running experiment
+> **ATTRIBUTION_LOST** (exit 1): candidate no longer reports variant keys for exposures.
+>
+> | Role | SDK | Values served | Variant keys reported |
+> | --- | --- | --- | --- |
+> | Baseline | node 9.5.0 | "boundary-biased" 185 · "uniform" 215 | boundary_biased 185 · control 215 |
+> | Candidate | node 8.1.1 | "boundary-biased" 185 · "uniform" 215 | none 400 |
+
+No network access in CI? Freeze the experiment once with `FLAGSMITH_SERVER_KEY=ser.… python hydra.py cohort-capture my-experiment.json --api-url … --feature …`, commit the fixture and pass `fixture: my-experiment.json` instead of the three live inputs.
+
+| Input | Default | Meaning |
+| --- | --- | --- |
+| `fixture` | | Frozen cohort fixture. Use this or the live inputs. |
+| `flagsmith-api-url`, `flagsmith-server-key`, `feature` | | Capture the running experiment live. |
+| `baseline`, `candidate` | `8.1.1`, `current` | `python`, `8.1.0`, `8.1.1` or `current` (Node 9.5.0). |
+| `cohort-identities` | `400` | Identities evaluated in every SDK (10–5000). |
+| `max-moved-identities` | `0` | Identities allowed to change variation. |
+| `fail-on-unsafe` | `true` | Set to `false` to report without failing. |
+
+Outputs are `classification`, `exit-code`, `moved-identities`, `report` (the JSON report path) and `fixture`. This repository's own CI runs the action against a frozen experiment and against a live self-hosted experiment that it provisions from scratch: see the `action` job and the live gate step in [the workflow](.github/workflows/hydra-regression.yml).
 
 ## How HYDRA uses Flagsmith
 

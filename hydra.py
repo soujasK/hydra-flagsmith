@@ -4,6 +4,7 @@ import copy
 import hashlib
 from importlib.metadata import version
 import json
+import os
 import platform
 from pathlib import Path
 import random
@@ -723,8 +724,20 @@ def main():
     cohort_gate.add_argument("--summary", action="store_true")
     cohort_gate.add_argument("--policy-from-flagsmith", action="store_true",
                              help="Read the gate policy from the hydra_gate_policy remote config")
-    cohort_capture = commands.add_parser("cohort-capture", help="Freeze the control-plane experiment as a CI fixture")
+    cohort_gate.add_argument("--cohort-identities", type=int, metavar="10-5000")
+    cohort_gate.add_argument("--max-moved-identities", type=int, metavar="N")
+    cohort_gate.add_argument("--report", type=Path, help="Also write the full JSON report to this path")
+    cohort_gate.add_argument("--markdown", type=Path, help="Append a Markdown report (e.g. $GITHUB_STEP_SUMMARY)")
+    cohort_capture = commands.add_parser(
+        "cohort-capture", help="Freeze a running Flagsmith experiment as a CI fixture",
+        description="Without --api-url, captures HYDRA's own control-plane experiment. With --api-url and "
+                    "--feature, captures any Flagsmith environment (self-hosted or cloud) using the server-side "
+                    "key from the environment variable named by --server-key-env.")
     cohort_capture.add_argument("output", type=Path)
+    cohort_capture.add_argument("--api-url", help="Flagsmith API base, e.g. https://flags.example.com/api/v1/")
+    cohort_capture.add_argument("--feature", help="Feature that has a running experiment")
+    cohort_capture.add_argument("--server-key-env", default="FLAGSMITH_SERVER_KEY",
+                                help="Environment variable holding the server-side key (never pass keys as arguments)")
     experiment = commands.add_parser("experiment", help="HYDRA's own Flagsmith experiment")
     experiment.add_argument("action", choices=["status", "trial", "refresh", "ship"])
     experiment.add_argument("--campaigns", type=int, default=120)
@@ -828,14 +841,45 @@ def main():
             print(comparison_summary(report, code) if args.summary else json.dumps(report))
             return code
         if args.command == "cohort-gate":
-            from cohort import gate, gate_summary
-            policy = None
+            from cohort import gate, gate_markdown, gate_summary
+            policy = {}
             if args.policy_from_flagsmith:
                 from controlplane import ControlPlane
                 policy, _ = ControlPlane().policy()
-            report, code = gate(json.loads(args.fixture.read_bytes()), args.baseline, args.candidate, policy)
+            if args.cohort_identities is not None:
+                policy = {**policy, "cohort_identities": args.cohort_identities}
+            if args.max_moved_identities is not None:
+                policy = {**policy, "max_moved_identities": args.max_moved_identities}
+            try:
+                fixture = json.loads(args.fixture.read_bytes())
+            except (OSError, ValueError):
+                fixture = {}
+            report, code = gate(fixture, args.baseline, args.candidate, policy or None)
+            if args.report:
+                args.report.write_text(json.dumps(report, indent=2), encoding="utf-8")
+            if args.markdown:
+                with args.markdown.open("a", encoding="utf-8") as output:
+                    output.write(gate_markdown(report, code) + "\n")
             print(gate_summary(report, code) if args.summary else json.dumps(report))
             return code
+        if args.command == "cohort-capture" and args.api_url:
+            from cohort import fixture_from_document
+            from controlplane import AdminAPI
+            key = os.environ.get(args.server_key_env, "")
+            if not args.feature or not key.startswith("ser."):
+                print(f"cohort-capture needs --feature and a server-side key (ser.…) in ${args.server_key_env}",
+                      file=sys.stderr)
+                return 2
+            document = AdminAPI(args.api_url).call("GET", "/environment-document/", environment_key=key)
+            fixture = fixture_from_document(document, args.feature, "live-flagsmith-experiment",
+                                            live_snapshot=digest(document))
+            from cohort import experiment_rollouts
+            rollouts = experiment_rollouts(document, args.feature)
+            with args.output.open("x", encoding="utf-8") as output:
+                json.dump(fixture, output, indent=2)
+            print(json.dumps({"fixture": str(args.output), "feature": args.feature,
+                              "running_experiments": len(rollouts), "live_snapshot": fixture["live_snapshot"]}))
+            return 0 if len(rollouts) == 1 else 2
         if args.command in {"cohort-capture", "experiment", "flags"}:
             from controlplane import STRATEGY_FLAG, ControlPlane, decide, run_trial
             plane = ControlPlane()

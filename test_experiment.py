@@ -99,6 +99,42 @@ class CohortGate(unittest.TestCase):
         self.assertFalse(split_health(balanced, rollout)["sample_ratio_mismatch"])
 
 
+class ReusableGate(unittest.TestCase):
+    def run_cli(self, *args, env=None):
+        import os
+        import subprocess
+        import sys
+        return subprocess.run([sys.executable, str(ROOT / "hydra.py"), *args], capture_output=True, text=True,
+                              env={**os.environ, **(env or {})})
+
+    def test_markdown_report_states_the_verdict(self):
+        report, code = gate(load(), "current", "8.1.1", include_what_if=False)
+        markdown = cohort.gate_markdown(report, code)
+        self.assertIn("would corrupt the running experiment", markdown)
+        self.assertIn("**ATTRIBUTION_LOST**", markdown)
+        self.assertIn("| Candidate | node 8.1.1 |", markdown)
+        failed, code = gate({}, "8.1.1", "current")
+        self.assertIn("could not run", cohort.gate_markdown(failed, code))
+
+    def test_cli_policy_overrides_report_and_markdown(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            report, markdown = Path(folder, "r.json"), Path(folder, "summary.md")
+            result = self.run_cli("cohort-gate", str(FIXTURE), "--cohort-identities", "50",
+                                  "--report", str(report), "--markdown", str(markdown))
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(report.read_text())["cohort_size"], 50)
+            self.assertIn("Safe to upgrade", markdown.read_text(encoding="utf-8"))
+            self.assertEqual(self.run_cli("cohort-gate", str(Path(folder, "missing.json"))).returncode, 2)
+
+    def test_live_capture_requires_a_server_side_key(self):
+        result = self.run_cli("cohort-capture", "unused.json", "--api-url", "http://127.0.0.1:9/api/v1/",
+                              "--feature", "f", env={"FLAGSMITH_SERVER_KEY": "client-side-key"})
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("server-side key", result.stderr)
+
+
 class Decision(unittest.TestCase):
     def experiment(self, primary, guard, n=120):
         def metric(metric_id, lift, low, high, chance):
