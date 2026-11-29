@@ -10,11 +10,57 @@ HYDRA is a developer tool for self-hosted, open-source Flagsmith. It answers bot
 
 [![HYDRA regression](https://github.com/soujasK/hydra-flagsmith/actions/workflows/hydra-regression.yml/badge.svg)](https://github.com/soujasK/hydra-flagsmith/actions/workflows/hydra-regression.yml)
 
-[Watch the demo](demo/HYDRA-track3.mp4) · [Use it in your CI](#add-the-experiment-safety-gate-to-your-ci) · [Final verification matrix](audit/FINAL_VERIFICATION.md)
+[Watch the demo](demo/HYDRA-track3.mp4) · [Use it in your CI](#add-the-experiment-safety-gate-to-your-ci) · [See it comment on real pull requests](https://github.com/soujasK/hydra-flagsmith/pulls) · [66-release matrix](audit/sdk-experiment-matrix.md)
+
+## What HYDRA found in 66 official Flagsmith SDK releases
+
+HYDRA froze one running Flagsmith Experiment (self-hosted Flagsmith 2.294.0, 50/50 multivariate rollout) and evaluated the same 400 identities in **every Node SDK release from 5.0.0 to 9.5.0 and every Python SDK release from 3.0.0 to 6.7.0**, each installed fresh from npm or PyPI. Python 6.7.0 is the reference. Full results: [audit/sdk-experiment-matrix.md](audit/sdk-experiment-matrix.md).
+
+| SDK releases | What happens to a running experiment |
+| --- | --- |
+| Node **7.0.2 – 8.0.1**, Python **3.10.0, 3.10.1, 4.0.1** | ❌ **The experiment is invisible.** Every identity is served the control value. 185 of 400 users would switch variation on upgrade or rollback. |
+| Python **4.0.0**, **5.0.0** | 💥 **The SDK raises** (`KeyError`, `TypeError`) on the environment document and cannot evaluate any identity. |
+| Node 5.0.0 – 9.2.0 (other releases), Python 3.4.0 – 5.4.0 (other releases) | ⚠️ Correct assignment, but **no variant key**, so exposure events cannot be attributed to a variation. |
+| Node **9.3.0+**, Python **5.5.0+** | ✅ Identical assignment and variant keys for every identity. |
+| Python 3.0.0 – 3.3.0 | Not evaluated: no offline evaluation mode, or the release does not run on Python 3.12. |
+
+So "just bump the SDK" during an experiment can silently corrupt it, in both directions. The action below catches this on the pull request.
+
+```sh
+python hydra.py cohort-matrix fixtures/experiment-cohort.json   # reproduce the whole matrix
+python hydra.py cohort-gate fixtures/experiment-cohort.json --baseline node@8.1.1 --candidate node@8.0.1 --summary
+```
 
 ## Add the experiment safety gate to your CI
 
-HYDRA is packaged as a GitHub Action. It works with **self-hosted Flagsmith and Flagsmith Cloud**. Add it to the pull request that bumps your Flagsmith SDK:
+HYDRA is packaged as a GitHub Action. It works with **self-hosted Flagsmith and Flagsmith Cloud**, with **any official Node or Python SDK release**, and it comments its verdict on the pull request.
+
+**Zero-config mode.** Point it at the manifest that pins your SDK. On every pull request it reads the release on the base branch and in the pull request, and gates exactly that change (Dependabot and Renovate bumps included):
+
+```yaml
+# .github/workflows/flagsmith-sdk-upgrade.yml
+name: Flagsmith SDK upgrade gate
+on:
+  pull_request:
+    paths: [package.json]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: soujasK/hydra-flagsmith@main
+        with:
+          sdk-manifest: package.json                                 # or requirements.txt
+          flagsmith-api-url: https://flags.example.com/api/v1/       # your self-hosted Flagsmith (or Flagsmith Cloud)
+          flagsmith-server-key: ${{ secrets.FLAGSMITH_SERVER_KEY }}  # server-side key (ser.…)
+          feature: checkout_layout                                   # feature with the running experiment
+```
+
+This repository runs exactly that on its [example services](examples/). Open pull requests show the comments: [Node 8.1.1 → 9.5.0 ✅](https://github.com/soujasK/hydra-flagsmith/pull/1), [Python 5.5.0 → 6.7.0 ✅](https://github.com/soujasK/hydra-flagsmith/pull/2), [rollback to Node 8.0.1 ❌](https://github.com/soujasK/hydra-flagsmith/pull/3), [Node 8.1.1 → 9.2.0 ❌](https://github.com/soujasK/hydra-flagsmith/pull/4).
+
+**Explicit mode.** Name the releases yourself:
 
 ```yaml
 # .github/workflows/flagsmith-experiment-gate.yml
@@ -29,8 +75,8 @@ jobs:
           flagsmith-api-url: https://flags.example.com/api/v1/   # your self-hosted Flagsmith (or https://edge.api.flagsmith.com/api/v1/)
           flagsmith-server-key: ${{ secrets.FLAGSMITH_SERVER_KEY }}  # server-side key (ser.…) of the environment
           feature: checkout_layout                               # feature with the running experiment
-          baseline: "8.1.1"                                      # Node SDK you run today
-          candidate: current                                     # the upgrade (Node 9.5.0)
+          baseline: node@8.1.1                                   # SDK you run today (any official release)
+          candidate: node@9.5.0                                  # the upgrade
 ```
 
 What happens:
@@ -54,12 +100,14 @@ No network access in CI? Freeze the experiment once with `FLAGSMITH_SERVER_KEY=s
 | --- | --- | --- |
 | `fixture` | | Frozen cohort fixture. Use this or the live inputs. |
 | `flagsmith-api-url`, `flagsmith-server-key`, `feature` | | Capture the running experiment live. |
-| `baseline`, `candidate` | `8.1.1`, `current` | `python`, `8.1.0`, `8.1.1` or `current` (Node 9.5.0). |
+| `sdk-manifest` | | `package.json` or `requirements.txt`. Detects the baseline and candidate releases from the pull request. |
+| `baseline`, `candidate` | `8.1.1`, `current` | Any official release as `node@X.Y.Z` or `python@X.Y.Z`, installed on demand. |
 | `cohort-identities` | `400` | Identities evaluated in every SDK (10–5000). |
 | `max-moved-identities` | `0` | Identities allowed to change variation. |
 | `fail-on-unsafe` | `true` | Set to `false` to report without failing. |
+| `comment-on-pr` | `true` | Post the report as one pull-request comment, updated on every push. |
 
-Outputs are `classification`, `exit-code`, `moved-identities`, `report` (the JSON report path) and `fixture`. This repository's own CI runs the action against a frozen experiment and against a live self-hosted experiment that it provisions from scratch: see the `action` job and the live gate step in [the workflow](.github/workflows/hydra-regression.yml).
+Outputs are `classification`, `exit-code`, `moved-identities`, `baseline`, `candidate`, `report` (the JSON report path) and `fixture`. A candidate that raises on your environment fails the gate as `CANDIDATE_CRASHES`. This repository's own CI runs the action against a frozen experiment and against a live self-hosted experiment that it provisions from scratch: see the `action` job and the live gate step in [the workflow](.github/workflows/hydra-regression.yml).
 
 ## How HYDRA uses Flagsmith
 

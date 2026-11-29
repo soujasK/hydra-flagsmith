@@ -428,7 +428,14 @@ VERDICTS = {0: "✅ Safe to upgrade", 1: "❌ Upgrade would corrupt the running 
 
 def gate_markdown(report, code):
     """Markdown report for a GitHub step summary or pull-request comment."""
-    lines = [f"### HYDRA experiment safety gate: {VERDICTS.get(code, code)}", "",
+    headline = {
+        "COHORT_MOVED": f"❌ This SDK change would move {report.get('moved_identities')} of "
+                        f"{report.get('cohort_size')} users between variations",
+        "ATTRIBUTION_LOST": "❌ This SDK change would stop exposure attribution",
+        "ATTRIBUTION_UNAVAILABLE": "⚠️ Assignment is unchanged, but this release reports no variant keys",
+        "CANDIDATE_CRASHES": "💥 This SDK release crashes on your environment",
+    }.get(report["classification"], VERDICTS.get(code, code))
+    lines = [f"### HYDRA experiment safety gate: {headline}", "",
              f"**{report['classification']}** (exit {code}): {report['reason'].replace('_', ' ')}.", ""]
     if report.get("feature"):
         rollout = report.get("rollout") or {}
@@ -460,6 +467,9 @@ def gate_markdown(report, code):
                   "| Edit | Identities that change variation | Share |", "| --- | --- | --- |"]
         lines += [f"| {row['edit']} | {row['moved_variant']} | {row['moved_share']:.1%} |" for row in report["what_if"]]
         lines += ["", "</details>"]
+    if code == 1:
+        lines += ["", "To find the nearest safe release, run `python hydra.py cohort-matrix <fixture>` "
+                      "([matrix for 66 official releases](https://github.com/soujasK/hydra-flagsmith/blob/main/audit/sdk-experiment-matrix.md))."]
     if report.get("snapshot"):
         lines += ["", f"<sub>Evaluated environment document SHA-256 `{report['snapshot']}` · "
                       "[HYDRA](https://github.com/soujasK/hydra-flagsmith)</sub>"]

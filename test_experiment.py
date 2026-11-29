@@ -110,7 +110,8 @@ class ReusableGate(unittest.TestCase):
     def test_markdown_report_states_the_verdict(self):
         report, code = gate(load(), "current", "8.1.1", include_what_if=False)
         markdown = cohort.gate_markdown(report, code)
-        self.assertIn("would corrupt the running experiment", markdown)
+        self.assertIn("would stop exposure attribution", markdown)
+        self.assertIn("cohort-matrix", markdown)
         self.assertIn("**ATTRIBUTION_LOST**", markdown)
         self.assertIn("| Candidate | node 8.1.1 |", markdown)
         failed, code = gate({}, "8.1.1", "current")
