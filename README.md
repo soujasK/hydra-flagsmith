@@ -10,7 +10,7 @@ HYDRA is a developer tool for self-hosted, open-source Flagsmith. It answers bot
 
 [![HYDRA regression](https://github.com/soujasK/hydra-flagsmith/actions/workflows/hydra-regression.yml/badge.svg)](https://github.com/soujasK/hydra-flagsmith/actions/workflows/hydra-regression.yml)
 
-[Watch the demo](demo/HYDRA-track3.mp4) · [Use it in your CI](#add-the-experiment-safety-gate-to-your-ci) · [See it comment on real pull requests](https://github.com/soujasK/hydra-flagsmith/pulls) · [66-release matrix](audit/sdk-experiment-matrix.md)
+[Watch the demo](demo/HYDRA-track3.mp4) · [Use it in your CI](#add-the-experiment-safety-gate-to-your-ci) · [See it comment on real pull requests](https://github.com/soujasK/hydra-flagsmith/pulls) · [66-release matrix](audit/sdk-experiment-matrix.md) · [What's verified](#whats-verified-and-what-isnt)
 
 ## What HYDRA found in 66 official Flagsmith SDK releases
 
@@ -31,9 +31,32 @@ python hydra.py cohort-matrix fixtures/experiment-cohort.json   # reproduce the 
 python hydra.py cohort-gate fixtures/experiment-cohort.json --baseline node@8.1.1 --candidate node@8.0.1 --summary
 ```
 
+## What's verified, and what isn't
+
+Everything below ran against the real thing, not mocks: self-hosted Flagsmith 2.294.0, the official SDK packages from npm and PyPI, and real GitHub pull requests.
+
+| Real-world condition | Result | Evidence |
+| --- | --- | --- |
+| 66 official SDK releases, installed fresh | Each release evaluated against the same live experiment. Findings reproduced on Windows and on Linux (workbench container). | [matrix](audit/sdk-experiment-matrix.md) |
+| Upgrades, rollbacks and no-ops in real pull requests | Bot verdicts on 4 open PRs, updated in place on later pushes | [PRs](https://github.com/soujasK/hydra-flagsmith/pulls) |
+| **Lost webhook** (Flagsmith told not to call HYDRA) | Edit still measured by periodic re-capture: 39 of 400 users moved, flagged "no webhook received" | [realism run](audit/edit-guard-realism.json) |
+| **Edit made while HYDRA was offline** | Measured at restart against the last persisted state: the same 39 users | same |
+| **Burst of 7 concurrent edits** from parallel threads | No errors; HYDRA's final state equals Flagsmith's live document on two checks 25 s apart | same |
+| **Forged webhook** | Rejected (HMAC signature, 401) | same |
+| Live SDK-upgrade gate in CI | GitHub Actions provisions a fresh Flagsmith, starts the experiment and gates it on every push | [workflow](.github/workflows/hydra-regression.yml) |
+
+Re-run the realism scenarios with `python docs/edit_guard_realism.py` (it restores the experiment afterwards).
+
+**Known limits.**
+- **Flagsmith Cloud is untested.** The gate only needs the standard server-side `environment-document` endpoint, which Cloud also serves.
+- **The cohort is 400 synthetic identity IDs without traits.** Percentage-split bucketing hashes the identity ID with the feature state, so synthetic IDs are representative for split experiments. Experiments gated on trait-based segments are not covered yet.
+- **Bursts can blur credit between edits.** When edits overlap within a second, the users moved can be credited to the concurrent edit of another flag. No change is lost or double-counted, and the final state always converges.
+- **The edit guard measures assignment with the Python SDK.** The cross-SDK comparison is the job of the upgrade gate.
+- **Matrix results are for this experiment's shape:** a multivariate segment override on a percentage-split segment. Run `cohort-matrix` on your own captured experiment.
+
 ## Add the experiment safety gate to your CI
 
-HYDRA is packaged as a GitHub Action. It works with **self-hosted Flagsmith and Flagsmith Cloud**, with **any official Node or Python SDK release**, and it comments its verdict on the pull request.
+HYDRA is packaged as a GitHub Action. It is verified on **self-hosted, open-source Flagsmith 2.294.0**, works with **any official Node or Python SDK release**, and comments its verdict on the pull request. It only needs the standard server-side `environment-document` endpoint, which Flagsmith Cloud also serves, but Cloud has not been tested.
 
 **Zero-config mode.** Point it at the manifest that pins your SDK. On every pull request it reads the release on the base branch and in the pull request, and gates exactly that change (Dependabot and Renovate bumps included):
 
@@ -53,7 +76,7 @@ jobs:
       - uses: soujasK/hydra-flagsmith@main
         with:
           sdk-manifest: package.json                                 # or requirements.txt
-          flagsmith-api-url: https://flags.example.com/api/v1/       # your self-hosted Flagsmith (or Flagsmith Cloud)
+          flagsmith-api-url: https://flags.example.com/api/v1/       # your self-hosted Flagsmith
           flagsmith-server-key: ${{ secrets.FLAGSMITH_SERVER_KEY }}  # server-side key (ser.…)
           feature: checkout_layout                                   # feature with the running experiment
 ```

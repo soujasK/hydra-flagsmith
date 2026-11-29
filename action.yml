@@ -10,7 +10,7 @@ inputs:
     description: Path to a frozen cohort fixture (from `hydra.py cohort-capture`). Use this or the live inputs below.
     required: false
   flagsmith-api-url:
-    description: Flagsmith API base for a live capture, e.g. https://flags.example.com/api/v1/ (self-hosted) or https://edge.api.flagsmith.com/api/v1/ (cloud).
+    description: Flagsmith API base for a live capture, e.g. https://flags.example.com/api/v1/ (verified on self-hosted Flagsmith; Flagsmith Cloud serves the same endpoint but is untested).
     required: false
   flagsmith-server-key:
     description: Server-side environment key (ser.…) for a live capture. Pass it from a secret.

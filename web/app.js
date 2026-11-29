@@ -782,19 +782,21 @@ async function experimentsView(token) {
       ? 'Self-hosted Flagsmith calls HYDRA through a signed environment webhook on every flag change. HYDRA re-captures the environment and measures how many of '
         + data.cohort + ' experiment identities changed variation because of that edit.'
       : 'Edit guard ' + data.state + (data.reason ? ' · ' + data.reason : ''))];
-    const latest = data.events?.[0];
+    const latest = data.events?.find(event => !event.already_measured);
     if (latest && !latest.error) {
       const banner = element('div', undefined, {class:'decision ' + (latest.moved_variant ? 'decision-hold_guardrail_breached' : 'decision-ship_variation')});
       banner.append(element('strong', latest.moved_variant
           ? 'Last edit moved ' + latest.moved_variant + ' of ' + latest.cohort + ' users (' + percent(latest.moved_share) + ') between variations'
           : 'Last edit moved nobody in the running experiment'),
-        element('span', latest.feature + ' · ' + (latest.event ?? 'edit') + (latest.changed_by ? ' by ' + latest.changed_by : '') + ' · ' + latest.at.replace('T', ' ').replace('Z', ' UTC')));
+        element('span', latest.feature + ' · detected by ' + (latest.source ?? 'webhook') + (latest.changed_by ? ' · by ' + latest.changed_by : '') + ' · ' + latest.at.replace('T', ' ').replace('Z', ' UTC')));
       items.push(banner);
     }
-    if (data.events?.length) items.push(dataTable(['When (UTC)', 'Flag edited', 'Changed by', 'Users moved', 'Share', 'Experiment'],
-      data.events.map(event => event.error ? [event.at.slice(11, 19), event.feature, '—', 'error', event.error, '—']
-        : [event.at.slice(11, 19), event.feature, event.changed_by ?? '—', event.moved_variant + ' / ' + event.cohort, percent(event.moved_share),
-           event.experiment_running ? 'running' : 'not running']), 'Flagsmith edits measured by HYDRA'));
+    if (data.events?.length) items.push(dataTable(['When (UTC)', 'Detected by', 'Flag edited', 'Changed by', 'Users moved', 'Share'],
+      data.events.map(event => event.error ? [event.at.slice(11, 19), event.source ?? 'webhook', event.feature, '—', 'error', event.error]
+        : [event.at.slice(11, 19), (event.source ?? 'webhook') + (event.already_measured ? ' · already measured' : ''), event.feature,
+           event.changed_by ?? '—', event.moved_variant + ' / ' + event.cohort, percent(event.moved_share)]), 'Flagsmith edits measured by HYDRA'));
+    if (data.state === 'watching') items.push(element('p', 'Missed webhooks are caught by re-capturing the environment every ' + data.reconcile_seconds
+      + ' s; edits made while HYDRA was offline are measured at startup against the last persisted state. Last check ' + (data.checked_at ?? '—').replace('T', ' ').replace('Z', ' UTC') + '.', {class:'mono'}));
     else if (data.state === 'watching') items.push(element('p', 'No edits yet. Change any flag in the Flagsmith dashboard and it appears here within seconds.', {class:'mono'}));
     guardBody.replaceChildren(...items);
   }

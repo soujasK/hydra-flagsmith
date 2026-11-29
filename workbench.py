@@ -233,7 +233,64 @@ def experiment_assignment(document, identities):
     """Python SDK assignment of the experiment cohort: (value, variant) per identity."""
     _, rows = evaluate_cohort(document, STRATEGY_FLAG, identities, ["python"])
     results = rows["python"].get("results") or []
-    return [(canonical(item.get("value")), item.get("variant")) for item in results]
+    def text(value):
+        encoded = canonical(value)
+        return encoded.decode() if isinstance(encoded, bytes) else encoded
+    return [(text(item.get("value")), item.get("variant")) for item in results]
+
+
+GUARD_FILE = Path(os.environ.get("HYDRA_DB", ROOT / "hydra.sqlite")).with_name("edit-guard-baseline.json")
+RECONCILE_SECONDS = int(os.environ.get("HYDRA_RECONCILE_SECONDS", "20"))
+
+
+def _now():
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def _save_baseline():
+    try:
+        GUARD_FILE.write_text(json.dumps({"snapshot": EDIT_GUARD["snapshot"], "assignment": EDIT_GUARD["assignment"],
+                                          "at": _now()}), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def record_change(source, feature="unknown", changed_by=None, event_type=None):
+    """Re-capture the environment and measure who changed variation since the last known state.
+
+    Called for every signed webhook, by the periodic reconciliation (missed webhooks) and at startup
+    (edits made while HYDRA was offline). EDIT_LOCK serialises concurrent edits so every change is
+    measured against the state that was current immediately before it.
+    """
+    with EDIT_LOCK:
+        if EDIT_GUARD.get("state") != "watching":
+            return
+        try:
+            after = PLANE.environment_document()
+            snapshot = digest(after)
+            if snapshot == EDIT_GUARD["snapshot"]:
+                if source == "webhook":
+                    EDIT_GUARD["events"] = [{"at": _now(), "source": source, "event": event_type, "feature": feature,
+                                             "changed_by": changed_by, "cohort": len(EDIT_GUARD["identities"]),
+                                             "moved_value": 0, "moved_variant": 0, "moved_share": 0.0,
+                                             "already_measured": True, "snapshot": snapshot},
+                                            *EDIT_GUARD["events"]][:25]
+                EDIT_GUARD["checked_at"] = _now()
+                return
+            identities = EDIT_GUARD["identities"]
+            before_rows, after_rows = EDIT_GUARD["assignment"], experiment_assignment(after, identities)
+            moved_value = sum(1 for a, b in zip(before_rows, after_rows) if tuple(a)[0] != b[0])
+            moved_variant = sum(1 for a, b in zip(before_rows, after_rows) if tuple(a)[1] != b[1])
+            event = {"at": _now(), "source": source, "event": event_type, "feature": feature,
+                     "changed_by": changed_by, "cohort": len(identities), "moved_value": moved_value,
+                     "moved_variant": moved_variant,
+                     "moved_share": round(max(moved_value, moved_variant) / len(identities), 4),
+                     "experiment_running": bool(experiment_rollouts(after, STRATEGY_FLAG)), "snapshot": snapshot}
+            EDIT_GUARD.update(snapshot=snapshot, assignment=after_rows, checked_at=_now())
+            _save_baseline()
+        except Exception as error:
+            event = {"at": _now(), "source": source, "feature": feature, "error": type(error).__name__}
+        EDIT_GUARD["events"] = [event, *EDIT_GUARD["events"]][:25]
 
 
 def edit_guard_setup():
@@ -258,47 +315,47 @@ def edit_guard_setup():
                 api.call("DELETE", f"/environments/{key}/webhooks/{hook['id']}/")
         secret = secrets.token_hex(24)
         hook = api.call("POST", f"/environments/{key}/webhooks/", {"url": WEBHOOK_URL, "enabled": True, "secret": secret})
-        baseline = PLANE.environment_document()
         identities = cohort_identities(400)
+        saved = None
+        try:
+            saved = json.loads(GUARD_FILE.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
         with EDIT_LOCK:
             EDIT_GUARD.update(state="watching", secret=secret, webhook_id=hook["id"], url=WEBHOOK_URL,
-                              baseline=baseline, assignment=experiment_assignment(baseline, identities),
-                              identities=identities, reason=None)
+                              identities=identities, reason=None, reconcile_seconds=RECONCILE_SECONDS)
+            if saved and len(saved.get("assignment") or []) == len(identities):
+                # Measure edits that happened while HYDRA was offline against the last persisted state.
+                EDIT_GUARD.update(snapshot=saved["snapshot"], assignment=[tuple(row) for row in saved["assignment"]])
+            else:
+                baseline = PLANE.environment_document()
+                EDIT_GUARD.update(snapshot=digest(baseline), assignment=experiment_assignment(baseline, identities))
+                _save_baseline()
+        if saved:
+            record_change("startup (changed while HYDRA was offline)")
+        Thread(target=_reconcile_forever, daemon=True).start()
     except Exception as error:
         EDIT_GUARD.update(state="error", reason=f"Webhook registration failed ({type(error).__name__}).")
 
 
+def _reconcile_forever():
+    """Catch edits whose webhook was lost, delayed or rejected."""
+    while True:
+        time.sleep(RECONCILE_SECONDS)
+        record_change("reconciliation (no webhook received)")
+
+
 def edit_guard_event(payload):
-    """Re-capture the environment after a Flagsmith edit and measure who changed variation."""
     data = payload.get("data") if isinstance(payload, dict) else None
     data = data if isinstance(data, dict) else {}
     state = data.get("new_state") or data.get("previous_state") or {}
     feature = ((state.get("feature") or {}).get("name") if isinstance(state, dict) else None) or "unknown"
     changed_by = data.get("changed_by") if isinstance(data.get("changed_by"), str) else None
-    with EDIT_LOCK:
-        if EDIT_GUARD.get("state") != "watching":
-            return
-        try:
-            after = PLANE.environment_document()
-            identities = EDIT_GUARD["identities"]
-            before_rows, after_rows = EDIT_GUARD["assignment"], experiment_assignment(after, identities)
-            moved_value = sum(1 for a, b in zip(before_rows, after_rows) if a[0] != b[0])
-            moved_variant = sum(1 for a, b in zip(before_rows, after_rows) if a[1] != b[1])
-            running = bool(experiment_rollouts(after, STRATEGY_FLAG))
-            event = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "event": payload.get("event_type"),
-                     "feature": feature, "changed_by": changed_by, "cohort": len(identities),
-                     "moved_value": moved_value, "moved_variant": moved_variant,
-                     "moved_share": round(max(moved_value, moved_variant) / len(identities), 4),
-                     "experiment_running": running, "snapshot": digest(after)}
-            EDIT_GUARD.update(baseline=after, assignment=after_rows)
-        except Exception as error:
-            event = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "feature": feature,
-                     "error": type(error).__name__}
-        EDIT_GUARD["events"] = [event, *EDIT_GUARD["events"]][:25]
+    record_change("webhook", feature, changed_by, payload.get("event_type") if isinstance(payload, dict) else None)
 
 
 def edit_guard_state():
-    return {key: EDIT_GUARD.get(key) for key in ("state", "reason", "url", "events")} | {
+    return {key: EDIT_GUARD.get(key) for key in ("state", "reason", "url", "events", "checked_at", "reconcile_seconds")} | {
         "cohort": len(EDIT_GUARD.get("identities") or [])}
 
 

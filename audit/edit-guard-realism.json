@@ -1,0 +1,49 @@
+{
+  "lost_webhook": {
+    "detected": true,
+    "event": {
+      "at": "2026-11-29T13:19:42Z",
+      "changed_by": null,
+      "cohort": 400,
+      "event": null,
+      "experiment_running": true,
+      "feature": "unknown",
+      "moved_share": 0.0975,
+      "moved_value": 39,
+      "moved_variant": 39,
+      "snapshot": "fa4cae2294790d1d04400da3774217c85bf1c616d33db848fd00342338479b30",
+      "source": "reconciliation (no webhook received)"
+    },
+    "pass": true
+  },
+  "offline_edit": {
+    "detected": true,
+    "event": {
+      "at": "2026-11-29T13:19:46Z",
+      "changed_by": null,
+      "cohort": 400,
+      "event": null,
+      "experiment_running": true,
+      "feature": "unknown",
+      "moved_share": 0.0975,
+      "moved_value": 39,
+      "moved_variant": 39,
+      "snapshot": "09124f8362a4b8cd02b5774d2bcbb6a9bd0dc94ce7f7353ed5800614f1bd49a6",
+      "source": "startup (changed while HYDRA was offline)"
+    },
+    "pass": true
+  },
+  "concurrent_burst": {
+    "edits": 7,
+    "events_recorded": 7,
+    "errors": [],
+    "final_state_matches_flagsmith": true,
+    "users_moved_summed_over_events": 0,
+    "pass": true
+  },
+  "forged_webhook": {
+    "status": 401,
+    "pass": true
+  },
+  "all_pass": true
+}
