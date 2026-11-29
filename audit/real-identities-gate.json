@@ -1,0 +1,73 @@
+{
+  "description": "Gate run against the 400 real identities that were exposed in the live HYDRA control-plane experiment, with their real traits and the variant Flagsmith actually served each one (from the workbench trial ledger).",
+  "runs": [
+    {
+      "baseline": "8.1.1",
+      "candidate": "current",
+      "classification": "COHORT_STABLE_ATTRIBUTION_GAINED",
+      "exit_code": 0,
+      "identity_source": "real identities",
+      "cohort_size": 400,
+      "moved_identities": 0,
+      "served_variant_agreement": {
+        "python": {
+          "checked": 400,
+          "matches": 400
+        },
+        "8.1.1": {
+          "checked": 400,
+          "matches": 0
+        },
+        "current": {
+          "checked": 400,
+          "matches": 400
+        }
+      },
+      "snapshot": "217f869ae4e295dd433246f6071f8fad4bfb152f54b5bd1033302caccd1d4aae"
+    },
+    {
+      "baseline": "8.1.1",
+      "candidate": "node@8.0.1",
+      "classification": "COHORT_MOVED",
+      "exit_code": 1,
+      "identity_source": "real identities",
+      "cohort_size": 400,
+      "moved_identities": 193,
+      "served_variant_agreement": {
+        "python": {
+          "checked": 400,
+          "matches": 400
+        },
+        "8.1.1": {
+          "checked": 400,
+          "matches": 0
+        },
+        "node@8.0.1": {
+          "checked": 400,
+          "matches": 0
+        }
+      },
+      "snapshot": "217f869ae4e295dd433246f6071f8fad4bfb152f54b5bd1033302caccd1d4aae"
+    },
+    {
+      "baseline": "python",
+      "candidate": "python@4.0.1",
+      "classification": "COHORT_MOVED",
+      "exit_code": 1,
+      "identity_source": "real identities",
+      "cohort_size": 400,
+      "moved_identities": 193,
+      "served_variant_agreement": {
+        "python": {
+          "checked": 400,
+          "matches": 400
+        },
+        "python@4.0.1": {
+          "checked": 400,
+          "matches": 0
+        }
+      },
+      "snapshot": "217f869ae4e295dd433246f6071f8fad4bfb152f54b5bd1033302caccd1d4aae"
+    }
+  ]
+}

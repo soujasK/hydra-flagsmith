@@ -61,8 +61,9 @@ def experiment_rollouts(document, feature):
 def _python(path, feature, identities):
     sdk = Flagsmith(offline_mode=True, offline_handler=LocalFileHandler(path))
     results = []
-    for identifier in identities:
-        flag = next((item for item in sdk.get_identity_flags(identifier, {}).all_flags()
+    for entry in identities:
+        identifier, traits = (entry, {}) if isinstance(entry, str) else (entry["identifier"], entry.get("traits") or {})
+        flag = next((item for item in sdk.get_identity_flags(identifier, traits).all_flags()
                      if item.feature_name == feature), None)
         results.append({"found": False} if flag is None else {
             "found": True, "enabled": flag.enabled, "valuePresent": True,
@@ -86,8 +87,9 @@ request = json.load(sys.stdin)
 try:
     sdk = Flagsmith(offline_mode=True, offline_handler=LocalFileHandler(request["path"]))
     results = []
-    for identifier in request["identities"]:
-        flag = next((item for item in sdk.get_identity_flags(identifier, {}).all_flags()
+    for entry in request["identities"]:
+        identifier, traits = (entry, {}) if isinstance(entry, str) else (entry["identifier"], entry.get("traits") or {})
+        flag = next((item for item in sdk.get_identity_flags(identifier, traits).all_flags()
                      if item.feature_name == request["feature"]), None)
         results.append({"found": False} if flag is None else {
             "found": True, "enabled": flag.enabled, "valuePresent": True,
@@ -310,7 +312,13 @@ def what_if(document, feature, identities, rollout):
 
 def fixture_from_document(document, feature, origin, policy=None, live_snapshot=None):
     document = copy.deepcopy(document)
-    document["api_key"] = "hydra_fixture"
+    # Keep the environment's client-side key: Flagsmith hashes it together with the identity for percentage
+    # splits, so replacing it would evaluate a reshuffled copy of the real users. Client-side keys are public by
+    # design; a server-side key must never be stored.
+    if not isinstance(document.get("api_key"), str) or document["api_key"].startswith("ser."):
+        raise ValueError("The environment document must carry its client-side environment key.")
+    if "ser." in json.dumps(document):
+        raise ValueError("Refusing to store a server-side key in a fixture.")
     scenario = {"feature": feature, "document": document}
     return {"cohort_schema": 1, "origin": origin, "scenario": scenario, "scenario_hash": digest(scenario),
             "live_snapshot": live_snapshot, "policy": {**DEFAULT_POLICY, **(policy or {})}}
@@ -328,7 +336,27 @@ def summarize_slot(row):
     return {**{k: v for k, v in row.items() if k != "results"}, "values": values, "variants": variants}
 
 
-def gate(fixture, baseline=None, candidate=None, policy=None, include_what_if=True):
+def load_identities(rows):
+    """Real identities: strings, or objects with identifier/identity, optional traits and the served variant."""
+    identities = []
+    for row in rows:
+        if isinstance(row, str):
+            identities.append({"identifier": row, "traits": {}})
+        else:
+            identifier = row.get("identifier") or row.get("identity")
+            if not isinstance(identifier, str) or not identifier:
+                raise ValueError("identity")
+            traits = row.get("traits") or {}
+            if not isinstance(traits, dict):
+                raise ValueError("traits")
+            identities.append({"identifier": identifier, "traits": traits,
+                               **({"served_variant": row["variant"]} if row.get("variant") else {})})
+    if not 10 <= len(identities) <= 5000:
+        raise ValueError("cohort size")
+    return identities
+
+
+def gate(fixture, baseline=None, candidate=None, policy=None, include_what_if=True, identities=None):
     try:
         if fixture.get("cohort_schema") != 1 or fixture["scenario_hash"] != digest(fixture["scenario"]):
             raise ValueError("integrity")
@@ -347,12 +375,23 @@ def gate(fixture, baseline=None, candidate=None, policy=None, include_what_if=Tr
     except (KeyError, TypeError, ValueError, AttributeError):
         return {"classification": "UNSUPPORTED_COMPARISON", "reason": "invalid_or_unsupported_fixture",
                 "exit_code": 2}, 2
-    identities = cohort_identities(count)
+    served = None
+    if identities is not None:
+        try:
+            real = load_identities(identities)
+        except (ValueError, TypeError, AttributeError):
+            return {"classification": "UNSUPPORTED_COMPARISON", "reason": "invalid_identities", "exit_code": 2}, 2
+        served = [row.get("served_variant") for row in real]
+        identities = [{"identifier": row["identifier"], "traits": row["traits"]} for row in real]
+        count = len(identities)
+    else:
+        identities = cohort_identities(count)
     rollouts = experiment_rollouts(document, feature)
     rollout = rollouts[0] if len(rollouts) == 1 else None
     slots = list(dict.fromkeys(["python", baseline, candidate]))
     snapshot, rows = evaluate_cohort(document, feature, identities, slots)
-    report = {"feature": feature, "snapshot": snapshot, "live_snapshot": fixture.get("live_snapshot"),
+    report = {"identity_source": "real identities" if served is not None else "synthetic identities",
+              "feature": feature, "snapshot": snapshot, "live_snapshot": fixture.get("live_snapshot"),
               "origin": fixture.get("origin"), "policy": policy, "baseline_slot": baseline,
               "candidate_slot": candidate, "cohort_size": count, "rollout": rollout,
               "sdks": {slot: summarize_slot(row) for slot, row in rows.items()}}
@@ -377,7 +416,15 @@ def gate(fixture, baseline=None, candidate=None, policy=None, include_what_if=Tr
         if row["status"] != "EVALUATED":
             return finish("EXECUTION_FAILURE" if row["status"] == "EXECUTION_FAILURE" else row["status"],
                           f"{name}_could_not_evaluate_the_cohort", 2)
-    pairs = list(zip(identities, before["results"], after["results"]))
+    names = [entry if isinstance(entry, str) else entry["identifier"] for entry in identities]
+    if served is not None and any(served):
+        agreement = {}
+        for slot, row in rows.items():
+            if row.get("status") == "EVALUATED":
+                checked = [(want, got.get("variant")) for want, got in zip(served, row["results"]) if want]
+                agreement[slot] = {"checked": len(checked), "matches": sum(1 for want, got in checked if want == got)}
+        report["served_variant_agreement"] = agreement
+    pairs = list(zip(names, before["results"], after["results"]))
     moved = [identity for identity, a, b in pairs
              if (a.get("found"), a.get("enabled"), canonical(a.get("value")))
              != (b.get("found"), b.get("enabled"), canonical(b.get("value")))]

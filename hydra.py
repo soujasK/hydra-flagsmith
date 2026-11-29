@@ -728,6 +728,9 @@ def main():
     cohort_gate.add_argument("--max-moved-identities", type=int, metavar="N")
     cohort_gate.add_argument("--report", type=Path, help="Also write the full JSON report to this path")
     cohort_gate.add_argument("--markdown", type=Path, help="Append a Markdown report (e.g. $GITHUB_STEP_SUMMARY)")
+    cohort_gate.add_argument("--identities", type=Path, metavar="JSON",
+                             help="Real identities instead of the synthetic cohort: a JSON list of identifiers or of "
+                                  "{identifier, traits, variant} objects (variant = what the user was actually served)")
     cohort_gate.add_argument("--suggest", action="store_true",
                              help="When the change is unsafe, find the nearest newer release that passes")
     cohort_matrix = commands.add_parser("cohort-matrix", help="Gate every official SDK release against one experiment")
@@ -865,7 +868,13 @@ def main():
                 fixture = json.loads(args.fixture.read_bytes())
             except (OSError, ValueError):
                 fixture = {}
-            report, code = gate(fixture, args.baseline, args.candidate, policy or None)
+            real = None
+            if args.identities:
+                try:
+                    real = json.loads(args.identities.read_bytes())
+                except (OSError, ValueError):
+                    real = []
+            report, code = gate(fixture, args.baseline, args.candidate, policy or None, identities=real)
             if code == 1 and args.suggest:
                 from cohort import nearest_safe_release
                 report["suggestion"] = nearest_safe_release(fixture, report["baseline_slot"], report["candidate_slot"])

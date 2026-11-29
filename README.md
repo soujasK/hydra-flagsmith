@@ -41,6 +41,7 @@ Everything below ran against the real thing, not mocks: self-hosted Flagsmith 2.
 | --- | --- | --- |
 | 66 official SDK releases, installed fresh | Each release evaluated against the same live experiment. Findings reproduced on Windows and on Linux (workbench container). | [matrix](audit/sdk-experiment-matrix.md) |
 | Upgrades, rollbacks and no-ops in real pull requests | Bot verdicts on 4 open PRs, updated in place on later pushes | [PRs](https://github.com/soujasK/hydra-flagsmith/pulls) |
+| **400 real users who were in the experiment**, with their traits | Python 6.7.0 and Node 9.5.0 assign **every one of them exactly the group Flagsmith actually served (400/400)**. Upgrading 8.1.1 → 9.5.0 moves 0. Rolling back to Node 8.0.1, or moving to Python 4.0.1, moves **193 of 400 real users**. | [real-user run](audit/real-identities-gate.json) |
 | **Lost webhook** (Flagsmith told not to call HYDRA) | Edit still measured by periodic re-capture: 39 of 400 users moved, flagged "no webhook received" | [realism run](audit/edit-guard-realism.json) |
 | **Edit made while HYDRA was offline** | Measured at restart against the last persisted state: the same 39 users | same |
 | **Burst of 7 concurrent edits** from parallel threads | No errors; HYDRA's final state equals Flagsmith's live document on two checks 25 s apart | same |
@@ -51,7 +52,7 @@ Re-run the realism scenarios with `python docs/edit_guard_realism.py` (it restor
 
 **Known limits.**
 - **Flagsmith Cloud is untested.** The gate only needs the standard server-side `environment-document` endpoint, which Cloud also serves.
-- **The cohort is 400 synthetic identity IDs without traits.** Percentage-split bucketing hashes the identity ID with the feature state, so synthetic IDs are representative for split experiments. Experiments gated on trait-based segments are not covered yet.
+- **Real identities need an export.**  gates your real identities with their traits. Without it, the gate uses 400 synthetic IDs, which is representative for percentage splits.
 - **Bursts can blur credit between edits.** When edits overlap within a second, the users moved can be credited to the concurrent edit of another flag. No change is lost or double-counted, and the final state always converges.
 - **The edit guard measures assignment with the Python SDK.** The cross-SDK comparison is the job of the upgrade gate.
 - **Matrix results are for this experiment's shape:** a multivariate segment override on a percentage-split segment. Run `cohort-matrix` on your own captured experiment.

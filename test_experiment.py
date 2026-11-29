@@ -148,6 +148,23 @@ class ReusableGate(unittest.TestCase):
         report, code = gate(load(), "node@9.5.0", "current")
         self.assertEqual((report["classification"], code), ("UNSUPPORTED_COMPARISON", 2))
 
+    def test_capture_keeps_the_bucketing_key_and_never_a_server_key(self):
+        document = load()["scenario"]["document"]
+        document = {**document, "api_key": "AbCdEfClientSideKey"}
+        fixture = fixture_from_document(document, "hydra_generator_strategy", "test")
+        self.assertEqual(fixture["scenario"]["document"]["api_key"], "AbCdEfClientSideKey")
+        with self.assertRaises(ValueError):
+            fixture_from_document({**document, "api_key": "ser.secret"}, "hydra_generator_strategy", "test")
+        with self.assertRaises(ValueError):
+            fixture_from_document({**document, "note": "ser.leaked"}, "hydra_generator_strategy", "test")
+
+    def test_real_identities_with_traits_and_served_variants(self):
+        rows = [{"identifier": f"user-{i}", "traits": {"plan": "pro"}, "variant": None} for i in range(20)]
+        report, code = gate(load(), "8.1.1", "current", include_what_if=False, identities=rows)
+        self.assertEqual((report["identity_source"], report["cohort_size"], code), ("real identities", 20, 0))
+        bad, code = gate(load(), "8.1.1", "current", identities=[{"traits": {}}] * 20)
+        self.assertEqual(code, 2)
+
     def test_advisor_names_the_nearest_safe_release(self):
         fixture = load()
         suggestion = cohort.nearest_safe_release(fixture, "current", "8.1.1", cohort=50)

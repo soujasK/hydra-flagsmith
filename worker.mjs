@@ -28,8 +28,9 @@ try {
   if (Array.isArray(identities)) {
     // Cohort mode: one process evaluates every identity against the same frozen document.
     const results = [];
-    for (const identifier of identities) {
-      const flags = await sdk.getIdentityFlags(identifier, traits ?? {});
+    for (const entry of identities) {
+      const identifier = typeof entry === 'string' ? entry : entry.identifier;
+      const flags = await sdk.getIdentityFlags(identifier, typeof entry === 'string' ? (traits ?? {}) : (entry.traits ?? {}));
       results.push(describe(flags.allFlags().find(item => item.featureName === feature)));
     }
     process.stdout.write(JSON.stringify({ snapshot, results }));
