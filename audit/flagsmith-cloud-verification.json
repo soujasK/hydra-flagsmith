@@ -1,0 +1,59 @@
+{
+  "flagsmith": "Flagsmith Cloud (edge.api.flagsmith.com)",
+  "feature": "checkout_layout",
+  "running_experiments_captured": 1,
+  "experiment": {
+    "id": 3083,
+    "in_experiment": true,
+    "name": "HYDRA Cloud verification"
+  },
+  "cloud_served_values": {
+    "classic": 91,
+    "compact": 109
+  },
+  "offline_vs_cloud": {
+    "python": {
+      "sdk": "python 6.7.0",
+      "status": "EVALUATED",
+      "matches_cloud": 200,
+      "checked": 200
+    },
+    "current": {
+      "sdk": "node 9.5.0",
+      "status": "EVALUATED",
+      "matches_cloud": 200,
+      "checked": 200
+    }
+  },
+  "gates": [
+    {
+      "baseline": "node@8.1.1",
+      "candidate": "node@9.5.0",
+      "classification": "COHORT_STABLE_ATTRIBUTION_GAINED",
+      "exit_code": 0,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "nearest_safe_release": null
+    },
+    {
+      "baseline": "node@8.1.1",
+      "candidate": "node@8.0.1",
+      "classification": "COHORT_MOVED",
+      "exit_code": 1,
+      "moved_identities": 203,
+      "cohort_size": 400,
+      "nearest_safe_release": "node@9.3.0"
+    },
+    {
+      "baseline": "python@6.7.0",
+      "candidate": "python@4.0.1",
+      "classification": "COHORT_MOVED",
+      "exit_code": 1,
+      "moved_identities": 203,
+      "cohort_size": 400,
+      "nearest_safe_release": "python@5.5.0"
+    }
+  ],
+  "server_key_stored": false,
+  "pass": true
+}

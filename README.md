@@ -41,6 +41,7 @@ Everything below ran against the real thing, not mocks: self-hosted Flagsmith 2.
 | --- | --- | --- |
 | 66 official SDK releases, installed fresh | Each release evaluated against the same live experiment. Findings reproduced on Windows and on Linux (workbench container). | [matrix](audit/sdk-experiment-matrix.md) |
 | Upgrades, rollbacks and no-ops in real pull requests | Bot verdicts on 4 open PRs, updated in place on later pushes | [PRs](https://github.com/soujasK/hydra-flagsmith/pulls) |
+| **Flagsmith Cloud**, a real running experiment | Captured through the Edge API. HYDRA's offline evaluation matches the value **Flagsmith Cloud's own servers served** for **200/200** identities, in both Python 6.7.0 and Node 9.5.0. A rollback to Node 8.0.1 moves 203 of 400 users, and the advisor names node@9.3.0. | [Cloud run](audit/flagsmith-cloud-verification.json), `python docs/cloud_verification.py` |
 | **400 real users who were in the experiment**, with their traits | Python 6.7.0 and Node 9.5.0 assign **every one of them exactly the group Flagsmith actually served (400/400)**. Upgrading 8.1.1 → 9.5.0 moves 0. Rolling back to Node 8.0.1, or moving to Python 4.0.1, moves **193 of 400 real users**. | [real-user run](audit/real-identities-gate.json) |
 | **Lost webhook** (Flagsmith told not to call HYDRA) | Edit still measured by periodic re-capture: 39 of 400 users moved, flagged "no webhook received" | [realism run](audit/edit-guard-realism.json) |
 | **Edit made while HYDRA was offline** | Measured at restart against the last persisted state: the same 39 users | same |
@@ -51,7 +52,6 @@ Everything below ran against the real thing, not mocks: self-hosted Flagsmith 2.
 Re-run the realism scenarios with `python docs/edit_guard_realism.py` (it restores the experiment afterwards).
 
 **Known limits.**
-- **Flagsmith Cloud is untested.** The gate only needs the standard server-side `environment-document` endpoint, which Cloud also serves.
 - **Real identities need an export.** `python hydra.py cohort-gate FIXTURE --identities users.json` gates your real identities with their traits. Without it, the gate uses 400 synthetic IDs, which is representative for percentage splits.
 - **Bursts can blur credit between edits.** When edits overlap within a second, the users moved can be credited to the concurrent edit of another flag. No change is lost or double-counted, and the final state always converges.
 - **The edit guard measures assignment with the Python SDK.** The cross-SDK comparison is the job of the upgrade gate.
@@ -59,7 +59,7 @@ Re-run the realism scenarios with `python docs/edit_guard_realism.py` (it restor
 
 ## Add the experiment safety gate to your CI
 
-HYDRA is packaged as a GitHub Action. It is verified on **self-hosted, open-source Flagsmith 2.294.0**, works with **any official Node or Python SDK release**, and comments its verdict on the pull request. It only needs the standard server-side `environment-document` endpoint, which Flagsmith Cloud also serves, but Cloud has not been tested.
+HYDRA is packaged as a GitHub Action. It is verified on **self-hosted, open-source Flagsmith 2.294.0 and on Flagsmith Cloud**, works with **any official Node or Python SDK release**, and comments its verdict on the pull request.
 
 **Zero-config mode.** Point it at the manifest that pins your SDK. On every pull request it reads the release on the base branch and in the pull request, and gates exactly that change (Dependabot and Renovate bumps included):
 
@@ -79,7 +79,7 @@ jobs:
       - uses: soujasK/hydra-flagsmith@main
         with:
           sdk-manifest: package.json                                 # or requirements.txt
-          flagsmith-api-url: https://flags.example.com/api/v1/       # your self-hosted Flagsmith
+          flagsmith-api-url: https://flags.example.com/api/v1/       # your self-hosted Flagsmith, or https://edge.api.flagsmith.com/api/v1/ for Cloud
           flagsmith-server-key: ${{ secrets.FLAGSMITH_SERVER_KEY }}  # server-side key (ser.…)
           feature: checkout_layout                                   # feature with the running experiment
 ```
