@@ -22,6 +22,8 @@ HYDRA froze one running Flagsmith Experiment (self-hosted Flagsmith 2.294.0, 50/
 | Python **4.0.0**, **5.0.0** | 💥 **The SDK raises** (`KeyError`, `TypeError`) on the environment document and cannot evaluate any identity. |
 | Node 5.0.0 – 9.2.0 (other releases), Python 3.4.0 – 5.4.0 (other releases) | ⚠️ Correct assignment, but **no variant key**, so exposure events cannot be attributed to a variation. |
 | Node **9.3.0+**, Python **5.5.0+** | ✅ Identical assignment and variant keys for every identity. |
+
+These are **regression windows, not just old versions**: Node 5.x and 6.x assign the experiment correctly, 7.0.2 – 8.0.1 break it, and 8.0.2 fixes it. Python 3.4 – 3.9 assign it correctly, 3.10.0 – 4.0.1 break it, and 4.0.0 and 5.0.0 crash.
 | Python 3.0.0 – 3.3.0 | Not evaluated: no offline evaluation mode, or the release does not run on Python 3.12. |
 
 So "just bump the SDK" during an experiment can silently corrupt it, in both directions. The action below catches this on the pull request.
@@ -83,6 +85,8 @@ jobs:
 
 This repository runs exactly that on its [example services](examples/). Open pull requests show the comments: [Node 8.1.1 → 9.5.0 ✅](https://github.com/soujasK/hydra-flagsmith/pull/1), [Python 5.5.0 → 6.7.0 ✅](https://github.com/soujasK/hydra-flagsmith/pull/2), [rollback to Node 8.0.1 ❌](https://github.com/soujasK/hydra-flagsmith/pull/3), [Node 8.1.1 → 9.2.0 ❌](https://github.com/soujasK/hydra-flagsmith/pull/4).
 
+**It tells you what to do, not just no.** When a change is unsafe, the gate checks newer releases of the same SDK against the same experiment and names the nearest one that passes, for example *✅ Nearest safe release: `node@9.3.0`*. Turn it off with `suggest-safe-release: false`.
+
 **Explicit mode.** Name the releases yourself:
 
 ```yaml
@@ -129,6 +133,7 @@ No network access in CI? Freeze the experiment once with `FLAGSMITH_SERVER_KEY=s
 | `max-moved-identities` | `0` | Identities allowed to change variation. |
 | `fail-on-unsafe` | `true` | Set to `false` to report without failing. |
 | `comment-on-pr` | `true` | Post the report as one pull-request comment, updated on every push. |
+| `suggest-safe-release` | `true` | When unsafe, name the nearest newer release that passes against the same experiment. |
 
 Outputs are `classification`, `exit-code`, `moved-identities`, `baseline`, `candidate`, `report` (the JSON report path) and `fixture`. A candidate that raises on your environment fails the gate as `CANDIDATE_CRASHES`. This repository's own CI runs the action against a frozen experiment and against a live self-hosted experiment that it provisions from scratch: see the `action` job and the live gate step in [the workflow](.github/workflows/hydra-regression.yml).
 
