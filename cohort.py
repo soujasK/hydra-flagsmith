@@ -75,9 +75,13 @@ SDK_CACHE = Path(os.environ.get("HYDRA_SDK_CACHE", ROOT / ".hydra-sdks"))
 PYTHON_WORKER = r"""
 import json, sys
 sys.path.insert(0, sys.argv[1])
-from flagsmith import Flagsmith
-from flagsmith.offline_handlers import LocalFileHandler
 from importlib.metadata import version
+try:
+    from flagsmith import Flagsmith
+    from flagsmith.offline_handlers import LocalFileHandler
+except ImportError:
+    print(json.dumps({"error": "release_has_no_offline_mode"}))
+    raise SystemExit(0)
 request = json.load(sys.stdin)
 try:
     sdk = Flagsmith(offline_mode=True, offline_handler=LocalFileHandler(request["path"]))
@@ -90,7 +94,7 @@ try:
             "value": flag.value, "variant": getattr(flag, "variant", None)})
     print(json.dumps({"version": version("flagsmith"), "results": results}))
 except Exception as error:  # an SDK failure is evidence
-    print(json.dumps({"error": type(error).__name__}))
+    print(json.dumps({"error": type(error).__name__, "raised": True}))
 """
 
 
@@ -159,7 +163,8 @@ def observe_release(slot, path, feature, identities, expected_snapshot):
         return {**row, "status": "EXECUTION_FAILURE", "reason": type(error).__name__}
     row["snapshot"] = raw.get("snapshot")
     if child.returncode or "results" not in raw:
-        return {**row, "status": "EXECUTION_FAILURE", "reason": raw.get("kind") or raw.get("error", "worker_exit")}
+        return {**row, "status": "EXECUTION_FAILURE", "reason": raw.get("kind") or raw.get("error", "worker_exit"),
+                **({"raised_by_sdk": True} if raw.get("raised") or raw.get("kind") else {})}
     if row["snapshot"] != expected_snapshot:
         return {**row, "status": "UNSUPPORTED_COMPARISON", "reason": "snapshot_mismatch"}
     return {**row, "status": "EVALUATED", "results": raw["results"]}
@@ -363,9 +368,10 @@ def gate(fixture, baseline=None, candidate=None, policy=None, include_what_if=Tr
     if include_what_if:
         report["what_if"] = what_if(document, feature, identities, rollout)
     sdk_errors = {"release_could_not_be_installed", "OSError", "ValueError", "TimeoutExpired", "KeyError",
-                  "FileNotFoundError", "worker_exit", "snapshot_mismatch"}
+                  "FileNotFoundError", "worker_exit", "snapshot_mismatch",
+                  "release_has_no_offline_mode"}
     if (before["status"] == "EVALUATED" and after["status"] == "EXECUTION_FAILURE"
-            and after.get("reason") not in sdk_errors):
+            and (after.get("raised_by_sdk") or after.get("reason") not in sdk_errors)):
         return finish("CANDIDATE_CRASHES", f"candidate_sdk_raised_{after.get('reason')}_on_this_environment", 1)
     for name, row in (("baseline", before), ("candidate", after)):
         if row["status"] != "EVALUATED":
@@ -470,7 +476,8 @@ PYTHON_RELEASES = ("3.0.0", "3.0.1", "3.1.0", "3.2.0", "3.2.1", "3.2.2", "3.3.0"
 DEFAULT_RELEASES = tuple(f"node@{r}" for r in NODE_RELEASES) + tuple(f"python@{r}" for r in PYTHON_RELEASES)
 VERDICT_SHORT = {"COHORT_STABLE": "✅ safe", "COHORT_STABLE_ATTRIBUTION_GAINED": "✅ safe",
                  "ATTRIBUTION_LOST": "⚠️ no variant keys", "ATTRIBUTION_UNAVAILABLE": "⚠️ no variant keys",
-                 "COHORT_MOVED": "❌ reassigns users", "CANDIDATE_CRASHES": "💥 crashes"}
+                 "COHORT_MOVED": "❌ reassigns users", "CANDIDATE_CRASHES": "💥 crashes",
+                 "EXECUTION_FAILURE": "not runnable here"}
 
 
 def matrix(fixture, releases=DEFAULT_RELEASES, reference="python", cohort=200, progress=lambda row: None):

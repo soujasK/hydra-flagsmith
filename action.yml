@@ -37,7 +37,7 @@ inputs:
     description: Fail the step when the gate does not pass. Set to "false" to only report.
     default: "true"
   comment-on-pr:
-    description: On pull_request events, post the report as one pull-request comment that is updated on every push (needs `pull-requests: write`).
+    description: "On pull_request events, post the report as one pull-request comment that is updated on every push (needs `pull-requests: write`)."
     default: "true"
   github-token:
     description: Token used for the pull-request comment.

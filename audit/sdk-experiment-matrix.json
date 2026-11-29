@@ -1,0 +1,1016 @@
+{
+  "feature": "hydra_generator_strategy",
+  "reference": "python",
+  "cohort_size": 400,
+  "origin": "live-self-hosted-experiment",
+  "rows": [
+    {
+      "release": "node@5.0.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@5.0.1",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@5.1.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@5.1.1",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@6.0.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@6.0.1",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@6.1.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@6.2.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@7.0.2",
+      "classification": "COHORT_MOVED",
+      "exit_code": 1,
+      "moved_identities": 185,
+      "cohort_size": 400,
+      "values": {
+        "\"uniform\"": 400
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@7.0.3",
+      "classification": "COHORT_MOVED",
+      "exit_code": 1,
+      "moved_identities": 185,
+      "cohort_size": 400,
+      "values": {
+        "\"uniform\"": 400
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@8.0.0",
+      "classification": "COHORT_MOVED",
+      "exit_code": 1,
+      "moved_identities": 185,
+      "cohort_size": 400,
+      "values": {
+        "\"uniform\"": 400
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@8.0.1",
+      "classification": "COHORT_MOVED",
+      "exit_code": 1,
+      "moved_identities": 185,
+      "cohort_size": 400,
+      "values": {
+        "\"uniform\"": 400
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@8.0.2",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@8.1.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@8.1.1",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@8.1.2",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@9.0.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@9.0.1",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@9.0.2",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@9.0.3",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@9.1.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@9.2.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@9.3.0",
+      "classification": "COHORT_STABLE",
+      "exit_code": 0,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "boundary_biased": 185,
+        "control": 215
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@9.4.0",
+      "classification": "COHORT_STABLE",
+      "exit_code": 0,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "boundary_biased": 185,
+        "control": 215
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "node@9.5.0",
+      "classification": "COHORT_STABLE",
+      "exit_code": 0,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "boundary_biased": 185,
+        "control": 215
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@3.0.0",
+      "classification": "EXECUTION_FAILURE",
+      "exit_code": 2,
+      "moved_identities": null,
+      "cohort_size": 400,
+      "values": null,
+      "variants": null,
+      "reason": "release_has_no_offline_mode",
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@3.0.1",
+      "classification": "EXECUTION_FAILURE",
+      "exit_code": 2,
+      "moved_identities": null,
+      "cohort_size": 400,
+      "values": null,
+      "variants": null,
+      "reason": "release_has_no_offline_mode",
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@3.1.0",
+      "classification": "EXECUTION_FAILURE",
+      "exit_code": 2,
+      "moved_identities": null,
+      "cohort_size": 400,
+      "values": null,
+      "variants": null,
+      "reason": "worker_exit",
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@3.2.0",
+      "classification": "EXECUTION_FAILURE",
+      "exit_code": 2,
+      "moved_identities": null,
+      "cohort_size": 400,
+      "values": null,
+      "variants": null,
+      "reason": "worker_exit",
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@3.2.1",
+      "classification": "EXECUTION_FAILURE",
+      "exit_code": 2,
+      "moved_identities": null,
+      "cohort_size": 400,
+      "values": null,
+      "variants": null,
+      "reason": "worker_exit",
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@3.2.2",
+      "classification": "EXECUTION_FAILURE",
+      "exit_code": 2,
+      "moved_identities": null,
+      "cohort_size": 400,
+      "values": null,
+      "variants": null,
+      "reason": "worker_exit",
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@3.3.0",
+      "classification": "EXECUTION_FAILURE",
+      "exit_code": 2,
+      "moved_identities": null,
+      "cohort_size": 400,
+      "values": null,
+      "variants": null,
+      "reason": "release_has_no_offline_mode",
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@3.4.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@3.5.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@3.6.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@3.7.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@3.8.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@3.9.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@3.9.1",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@3.9.2",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@3.10.0",
+      "classification": "COHORT_MOVED",
+      "exit_code": 1,
+      "moved_identities": 185,
+      "cohort_size": 400,
+      "values": {
+        "\"uniform\"": 400
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@3.10.1",
+      "classification": "COHORT_MOVED",
+      "exit_code": 1,
+      "moved_identities": 185,
+      "cohort_size": 400,
+      "values": {
+        "\"uniform\"": 400
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@4.0.0",
+      "classification": "CANDIDATE_CRASHES",
+      "exit_code": 1,
+      "moved_identities": null,
+      "cohort_size": 400,
+      "values": null,
+      "variants": null,
+      "reason": "KeyError",
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@4.0.1",
+      "classification": "COHORT_MOVED",
+      "exit_code": 1,
+      "moved_identities": 185,
+      "cohort_size": 400,
+      "values": {
+        "\"uniform\"": 400
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@5.0.0",
+      "classification": "CANDIDATE_CRASHES",
+      "exit_code": 1,
+      "moved_identities": null,
+      "cohort_size": 400,
+      "values": null,
+      "variants": null,
+      "reason": "TypeError",
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@5.0.1",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@5.0.2",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@5.0.3",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@5.1.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@5.1.1",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@5.2.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@5.3.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@5.3.1",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@5.4.0",
+      "classification": "ATTRIBUTION_LOST",
+      "exit_code": 1,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "none": 400
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@5.5.0",
+      "classification": "COHORT_STABLE",
+      "exit_code": 0,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "boundary_biased": 185,
+        "control": 215
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@6.0.0",
+      "classification": "COHORT_STABLE",
+      "exit_code": 0,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "boundary_biased": 185,
+        "control": 215
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@6.1.0",
+      "classification": "COHORT_STABLE",
+      "exit_code": 0,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "boundary_biased": 185,
+        "control": 215
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@6.2.0",
+      "classification": "COHORT_STABLE",
+      "exit_code": 0,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "boundary_biased": 185,
+        "control": 215
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@6.2.1",
+      "classification": "COHORT_STABLE",
+      "exit_code": 0,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "boundary_biased": 185,
+        "control": 215
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@6.2.2",
+      "classification": "COHORT_STABLE",
+      "exit_code": 0,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "boundary_biased": 185,
+        "control": 215
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@6.2.3",
+      "classification": "COHORT_STABLE",
+      "exit_code": 0,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "boundary_biased": 185,
+        "control": 215
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@6.3.0",
+      "classification": "COHORT_STABLE",
+      "exit_code": 0,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "boundary_biased": 185,
+        "control": 215
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@6.5.0",
+      "classification": "COHORT_STABLE",
+      "exit_code": 0,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "boundary_biased": 185,
+        "control": 215
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@6.5.1",
+      "classification": "COHORT_STABLE",
+      "exit_code": 0,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "boundary_biased": 185,
+        "control": 215
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@6.6.0",
+      "classification": "COHORT_STABLE",
+      "exit_code": 0,
+      "moved_identities": 0,
+      "cohort_size": 400,
+      "values": {
+        "\"boundary-biased\"": 185,
+        "\"uniform\"": 215
+      },
+      "variants": {
+        "boundary_biased": 185,
+        "control": 215
+      },
+      "reason": null,
+      "snapshot": "d74d8db8fd4226ae366738855e7b70095bc6c9c452c507242b7c94ac67ffa89d"
+    },
+    {
+      "release": "python@6.7.0",
+      "classification": "REFERENCE",
+      "exit_code": 0,
+      "moved_identities": 0
+    }
+  ]
+}
