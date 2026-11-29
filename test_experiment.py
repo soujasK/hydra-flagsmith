@@ -128,6 +128,36 @@ class ReusableGate(unittest.TestCase):
             self.assertIn("Safe to upgrade", markdown.read_text(encoding="utf-8"))
             self.assertEqual(self.run_cli("cohort-gate", str(Path(folder, "missing.json"))).returncode, 2)
 
+    def test_manifest_detection(self):
+        detect = cohort.release_from_manifest
+        self.assertEqual(detect('{"dependencies": {"flagsmith-nodejs": "^8.1.1"}}', "package.json"), "node@8.1.1")
+        self.assertEqual(detect('{"dependencies": {"@flagsmith/nodejs": "9.5.0"}}', "package.json"), "node@9.5.0")
+        self.assertEqual(detect("requests==2.0\nflagsmith==5.5.0\n", "requirements.txt"), "python@5.5.0")
+        self.assertEqual(detect("flagsmith~=6.7.0", "requirements.txt"), "python@6.7.0")
+        self.assertIsNone(detect('{"dependencies": {}}', "package.json"))
+        self.assertIsNone(detect("flagsmith>=5", "requirements.txt"))
+
+    def test_any_release_slots_map_onto_installed_sdks(self):
+        self.assertEqual(cohort.normalize_slot("node@8.1.1"), "8.1.1")
+        self.assertEqual(cohort.normalize_slot("python@6.7.0"), "python")
+        self.assertEqual(cohort.normalize_slot("node@9.4.0"), "node@9.4.0")
+        for bad in ("node@latest", "ruby@1.0.0", "node@9.5.0; rm -rf /", "../8.1.1"):
+            with self.assertRaises(ValueError):
+                cohort.normalize_slot(bad)
+        report, code = gate(load(), "node@9.5.0", "current")
+        self.assertEqual((report["classification"], code), ("UNSUPPORTED_COMPARISON", 2))
+
+    def test_candidate_crash_blocks_the_upgrade(self):
+        crashed = {"slot": "8.1.0", "sdk": "node", "version": "8.1.0", "status": "EXECUTION_FAILURE",
+                   "reason": "BIGINT_SERIALIZATION"}
+        real = cohort.observe_slot
+
+        def observe(slot, *args):
+            return crashed if slot == "8.1.0" else real(slot, *args)
+        with patch.object(cohort, "observe_slot", observe):
+            report, code = gate(load(), "8.1.1", "8.1.0", include_what_if=False)
+        self.assertEqual((report["classification"], code), ("CANDIDATE_CRASHES", 1))
+
     def test_live_capture_requires_a_server_side_key(self):
         result = self.run_cli("cohort-capture", "unused.json", "--api-url", "http://127.0.0.1:9/api/v1/",
                               "--feature", "f", env={"FLAGSMITH_SERVER_KEY": "client-side-key"})

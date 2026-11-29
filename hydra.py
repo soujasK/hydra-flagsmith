@@ -719,8 +719,8 @@ def main():
                       help="Scenario generator; 'flagsmith' lets the HYDRA control-plane experiment choose")
     cohort_gate = commands.add_parser("cohort-gate", help="Will an SDK upgrade reshuffle a running experiment?")
     cohort_gate.add_argument("fixture", type=Path)
-    cohort_gate.add_argument("--baseline", choices=["python", "8.1.0", "8.1.1", "current"])
-    cohort_gate.add_argument("--candidate", choices=["python", "8.1.0", "8.1.1", "current"])
+    cohort_gate.add_argument("--baseline", metavar="SDK", help="python, 8.1.0, 8.1.1, current, or any release as node@X.Y.Z / python@X.Y.Z")
+    cohort_gate.add_argument("--candidate", metavar="SDK", help="python, 8.1.0, 8.1.1, current, or any release as node@X.Y.Z / python@X.Y.Z")
     cohort_gate.add_argument("--summary", action="store_true")
     cohort_gate.add_argument("--policy-from-flagsmith", action="store_true",
                              help="Read the gate policy from the hydra_gate_policy remote config")
@@ -728,6 +728,15 @@ def main():
     cohort_gate.add_argument("--max-moved-identities", type=int, metavar="N")
     cohort_gate.add_argument("--report", type=Path, help="Also write the full JSON report to this path")
     cohort_gate.add_argument("--markdown", type=Path, help="Append a Markdown report (e.g. $GITHUB_STEP_SUMMARY)")
+    cohort_matrix = commands.add_parser("cohort-matrix", help="Gate every official SDK release against one experiment")
+    cohort_matrix.add_argument("fixture", type=Path)
+    cohort_matrix.add_argument("--releases", nargs="+", metavar="SDK@X.Y.Z", help="Default: every Node 5.x-9.x and Python 3.x-6.x release")
+    cohort_matrix.add_argument("--reference", default="python")
+    cohort_matrix.add_argument("--cohort-identities", type=int, default=200)
+    cohort_matrix.add_argument("--report", type=Path)
+    cohort_matrix.add_argument("--markdown", type=Path)
+    sdk_release = commands.add_parser("sdk-release", help="Print the Flagsmith SDK release pinned in a manifest")
+    sdk_release.add_argument("manifest", type=Path, help="package.json or requirements.txt")
     cohort_capture = commands.add_parser(
         "cohort-capture", help="Freeze a running Flagsmith experiment as a CI fixture",
         description="Without --api-url, captures HYDRA's own control-plane experiment. With --api-url and "
@@ -862,6 +871,29 @@ def main():
                     output.write(gate_markdown(report, code) + "\n")
             print(gate_summary(report, code) if args.summary else json.dumps(report))
             return code
+        if args.command == "sdk-release":
+            from cohort import release_from_manifest
+            release = release_from_manifest(args.manifest.read_text(encoding="utf-8"), args.manifest.name)
+            if not release:
+                print("No pinned Flagsmith SDK release found", file=sys.stderr)
+                return 2
+            print(release)
+            return 0
+        if args.command == "cohort-matrix":
+            from cohort import DEFAULT_RELEASES, matrix, matrix_markdown
+            def show(row):
+                print(f"{row['release']:>16}  {row['classification']}", file=sys.stderr, flush=True)
+            result = matrix(json.loads(args.fixture.read_bytes()), tuple(args.releases or DEFAULT_RELEASES),
+                            args.reference, args.cohort_identities, show)
+            if args.report:
+                args.report.write_text(json.dumps(result, indent=2), encoding="utf-8")
+            markdown = matrix_markdown(result)
+            if args.markdown:
+                with args.markdown.open("a", encoding="utf-8") as output:
+                    output.write(markdown + "\n")
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+            print(markdown)
+            return 0
         if args.command == "cohort-capture" and args.api_url:
             from cohort import fixture_from_document
             from controlplane import AdminAPI

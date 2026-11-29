@@ -11,6 +11,9 @@ evaluates the same cohort of identities in every installed SDK, and compares thr
 import copy
 import json
 import math
+import os
+import re
+import sys
 from pathlib import Path
 import subprocess
 import tempfile
@@ -67,7 +70,104 @@ def _python(path, feature, identities):
     return results
 
 
+RELEASE = re.compile(r"^(node|python)@(\d{1,3}\.\d{1,3}\.\d{1,3})$")
+SDK_CACHE = Path(os.environ.get("HYDRA_SDK_CACHE", ROOT / ".hydra-sdks"))
+PYTHON_WORKER = r"""
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from flagsmith import Flagsmith
+from flagsmith.offline_handlers import LocalFileHandler
+from importlib.metadata import version
+request = json.load(sys.stdin)
+try:
+    sdk = Flagsmith(offline_mode=True, offline_handler=LocalFileHandler(request["path"]))
+    results = []
+    for identifier in request["identities"]:
+        flag = next((item for item in sdk.get_identity_flags(identifier, {}).all_flags()
+                     if item.feature_name == request["feature"]), None)
+        results.append({"found": False} if flag is None else {
+            "found": True, "enabled": flag.enabled, "valuePresent": True,
+            "value": flag.value, "variant": getattr(flag, "variant", None)})
+    print(json.dumps({"version": version("flagsmith"), "results": results}))
+except Exception as error:  # an SDK failure is evidence
+    print(json.dumps({"error": type(error).__name__}))
+"""
+
+
+def normalize_slot(slot):
+    """Map `node@X.Y.Z` / `python@X.Y.Z` onto a pinned slot when it is already installed."""
+    if slot in SLOTS:
+        return slot
+    match = RELEASE.match(str(slot))
+    if not match:
+        raise ValueError("slot")
+    sdk, release = match.groups()
+    if sdk == "python" and release == versions()["python"]:
+        return "python"
+    if sdk == "node":
+        for pinned in PACKAGES:
+            try:
+                if json.loads((ROOT / "node_modules" / PACKAGES[pinned] / "package.json").read_text())["version"] == release:
+                    return pinned
+            except (OSError, ValueError, KeyError):
+                continue
+    return slot
+
+
+def install_release(sdk, release):
+    """Install one official SDK release into the HYDRA cache (once) and return its folder."""
+    folder = SDK_CACHE / f"{sdk}-{release}"
+    marker = folder / ".hydra-ready"
+    if marker.exists():
+        return folder
+    folder.mkdir(parents=True, exist_ok=True)
+    if sdk == "node":
+        package = "@flagsmith/nodejs" if int(release.split(".")[0]) >= 9 else "flagsmith-nodejs"
+        subprocess.run(["npm", "install", "--prefix", str(folder), "--no-save", "--no-audit", "--no-fund",
+                        "--silent", f"{package}@{release}"], check=True, capture_output=True, timeout=300,
+                       shell=os.name == "nt")
+        (folder / "hydra-load.mjs").write_text(f"export * from '{package}';\n", encoding="utf-8")
+        (folder / "package-name").write_text(package, encoding="utf-8")
+    else:
+        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check",
+                        "--no-input", "--target", str(folder), f"flagsmith=={release}"],
+                       check=True, capture_output=True, timeout=300)
+    marker.write_text(release, encoding="utf-8")
+    return folder
+
+
+def observe_release(slot, path, feature, identities, expected_snapshot):
+    sdk, release = RELEASE.match(slot).groups()
+    request = canonical({"path": str(path), "feature": feature, "identities": identities})
+    try:
+        folder = install_release(sdk, release)
+    except (OSError, subprocess.SubprocessError):
+        return {"slot": slot, "sdk": sdk, "version": release, "status": "EXECUTION_FAILURE",
+                "reason": "release_could_not_be_installed"}
+    row = {"slot": slot, "sdk": sdk, "version": release}
+    try:
+        if sdk == "python":
+            child = subprocess.run([sys.executable, "-c", PYTHON_WORKER, str(folder)], input=request,
+                                   capture_output=True, timeout=120)
+            raw = json.loads(child.stdout or b'{"error": "worker_exit"}')
+            raw["snapshot"] = digest_file(path)
+        else:
+            child = subprocess.run(["node", str(ROOT / "worker.mjs"), "release", str(folder / "hydra-load.mjs")],
+                                   input=request, capture_output=True, timeout=120)
+            raw = json.loads(child.stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired) as error:
+        return {**row, "status": "EXECUTION_FAILURE", "reason": type(error).__name__}
+    row["snapshot"] = raw.get("snapshot")
+    if child.returncode or "results" not in raw:
+        return {**row, "status": "EXECUTION_FAILURE", "reason": raw.get("kind") or raw.get("error", "worker_exit")}
+    if row["snapshot"] != expected_snapshot:
+        return {**row, "status": "UNSUPPORTED_COMPARISON", "reason": "snapshot_mismatch"}
+    return {**row, "status": "EVALUATED", "results": raw["results"]}
+
+
 def observe_slot(slot, path, feature, identities, expected_snapshot):
+    if RELEASE.match(slot):
+        return observe_release(slot, path, feature, identities, expected_snapshot)
     if slot == "python":
         try:
             results = _python(path, feature, identities)
@@ -230,9 +330,9 @@ def gate(fixture, baseline=None, candidate=None, policy=None, include_what_if=Tr
         scenario = fixture["scenario"]
         document, feature = scenario["document"], scenario["feature"]
         policy = {**DEFAULT_POLICY, **fixture.get("policy", {}), **(policy or {})}
-        baseline = baseline or policy["baseline"]
-        candidate = candidate or policy["candidate"]
-        if baseline not in SLOTS or candidate not in SLOTS or baseline == candidate:
+        baseline = normalize_slot(baseline or policy["baseline"])
+        candidate = normalize_slot(candidate or policy["candidate"])
+        if baseline == candidate:
             raise ValueError("slots")
         count = int(policy["cohort_identities"])
         if not 10 <= count <= 5000:
@@ -262,6 +362,11 @@ def gate(fixture, baseline=None, candidate=None, policy=None, include_what_if=Tr
         report["split_health"] = split_health(reference["results"], rollout)
     if include_what_if:
         report["what_if"] = what_if(document, feature, identities, rollout)
+    sdk_errors = {"release_could_not_be_installed", "OSError", "ValueError", "TimeoutExpired", "KeyError",
+                  "FileNotFoundError", "worker_exit", "snapshot_mismatch"}
+    if (before["status"] == "EVALUATED" and after["status"] == "EXECUTION_FAILURE"
+            and after.get("reason") not in sdk_errors):
+        return finish("CANDIDATE_CRASHES", f"candidate_sdk_raised_{after.get('reason')}_on_this_environment", 1)
     for name, row in (("baseline", before), ("candidate", after)):
         if row["status"] != "EVALUATED":
             return finish("EXECUTION_FAILURE" if row["status"] == "EXECUTION_FAILURE" else row["status"],
@@ -353,3 +458,74 @@ def gate_markdown(report, code):
         lines += ["", f"<sub>Evaluated environment document SHA-256 `{report['snapshot']}` · "
                       "[HYDRA](https://github.com/soujasK/hydra-flagsmith)</sub>"]
     return "\n".join(lines)
+
+
+NODE_RELEASES = ("5.0.0", "5.0.1", "5.1.0", "5.1.1", "6.0.0", "6.0.1", "6.1.0", "6.2.0", "7.0.2", "7.0.3",
+                 "8.0.0", "8.0.1", "8.0.2", "8.1.0", "8.1.1", "8.1.2", "9.0.0", "9.0.1", "9.0.2", "9.0.3",
+                 "9.1.0", "9.2.0", "9.3.0", "9.4.0", "9.5.0")
+PYTHON_RELEASES = ("3.0.0", "3.0.1", "3.1.0", "3.2.0", "3.2.1", "3.2.2", "3.3.0", "3.4.0", "3.5.0", "3.6.0",
+                   "3.7.0", "3.8.0", "3.9.0", "3.9.1", "3.9.2", "3.10.0", "3.10.1", "4.0.0", "4.0.1", "5.0.0",
+                   "5.0.1", "5.0.2", "5.0.3", "5.1.0", "5.1.1", "5.2.0", "5.3.0", "5.3.1", "5.4.0", "5.5.0",
+                   "6.0.0", "6.1.0", "6.2.0", "6.2.1", "6.2.2", "6.2.3", "6.3.0", "6.5.0", "6.5.1", "6.6.0", "6.7.0")
+DEFAULT_RELEASES = tuple(f"node@{r}" for r in NODE_RELEASES) + tuple(f"python@{r}" for r in PYTHON_RELEASES)
+VERDICT_SHORT = {"COHORT_STABLE": "✅ safe", "COHORT_STABLE_ATTRIBUTION_GAINED": "✅ safe",
+                 "ATTRIBUTION_LOST": "⚠️ no variant keys", "ATTRIBUTION_UNAVAILABLE": "⚠️ no variant keys",
+                 "COHORT_MOVED": "❌ reassigns users", "CANDIDATE_CRASHES": "💥 crashes"}
+
+
+def matrix(fixture, releases=DEFAULT_RELEASES, reference="python", cohort=200, progress=lambda row: None):
+    """Gate every release against one reference SDK on the same frozen experiment."""
+    rows = []
+    for release in releases:
+        try:
+            same = normalize_slot(release) == normalize_slot(reference)
+        except ValueError:
+            same = False
+        if same:
+            row = {"release": release, "classification": "REFERENCE", "exit_code": 0, "moved_identities": 0}
+        else:
+            report, code = gate(fixture, reference, release, {"cohort_identities": cohort}, include_what_if=False)
+            candidate = (report.get("sdks") or {}).get(report.get("candidate_slot"), {})
+            row = {"release": release, "classification": report["classification"], "exit_code": code,
+                   "moved_identities": report.get("moved_identities"), "cohort_size": report.get("cohort_size"),
+                   "values": candidate.get("values"), "variants": candidate.get("variants"),
+                   "reason": candidate.get("reason"), "snapshot": report.get("snapshot")}
+        rows.append(row)
+        progress(row)
+    return {"feature": fixture["scenario"]["feature"], "reference": reference, "cohort_size": cohort,
+            "origin": fixture.get("origin"), "rows": rows}
+
+
+def matrix_markdown(result):
+    lines = [f"### HYDRA SDK × experiment compatibility matrix", "",
+             f"Feature `{result['feature']}` · reference `{result['reference']}` · {result['cohort_size']} identities "
+             "per release · same frozen environment document for every release", "",
+             "| SDK release | Verdict | Identities moved | Values served | Variant keys |",
+             "| --- | --- | --- | --- | --- |"]
+    for row in result["rows"]:
+        verdict = "reference" if row["classification"] == "REFERENCE" else VERDICT_SHORT.get(
+            row["classification"], row["classification"])
+        values = " · ".join(f"{k} {v}" for k, v in (row.get("values") or {}).items()) or row.get("reason") or "—"
+        keys = " · ".join(f"{k} {v}" for k, v in (row.get("variants") or {}).items()) or "—"
+        moved = row.get("moved_identities")
+        lines.append(f"| `{row['release']}` | {verdict} | {'—' if moved is None else moved} | {values} | {keys} |")
+    return "\n".join(lines)
+
+
+def release_from_manifest(text, name=""):
+    """Read the Flagsmith SDK release pinned in a package.json or requirements file."""
+    if name.endswith(".json") or text.lstrip().startswith("{"):
+        manifest = json.loads(text)
+        for section in ("dependencies", "devDependencies"):
+            for package in ("@flagsmith/nodejs", "flagsmith-nodejs"):
+                spec = (manifest.get(section) or {}).get(package)
+                if spec:
+                    match = re.search(r"(\d+\.\d+\.\d+)", spec.split("@")[-1])
+                    if match:
+                        return f"node@{match.group(1)}"
+        return None
+    for line in text.splitlines():
+        match = re.match(r"^\s*flagsmith\s*(?:\[[^\]]*\])?\s*[=~]=\s*(\d+\.\d+\.\d+)", line, re.IGNORECASE)
+        if match:
+            return f"python@{match.group(1)}"
+    return None

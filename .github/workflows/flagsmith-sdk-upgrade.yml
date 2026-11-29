@@ -1,0 +1,26 @@
+name: Flagsmith SDK upgrade gate
+on:
+  pull_request:
+    paths:
+      - examples/checkout-service/package.json
+      - examples/pricing-service/requirements.txt
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  checkout-service:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          sdk-manifest: examples/checkout-service/package.json
+          fixture: fixtures/experiment-cohort.json
+  pricing-service:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          sdk-manifest: examples/pricing-service/requirements.txt
+          fixture: fixtures/experiment-cohort.json

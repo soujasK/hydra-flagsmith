@@ -1,0 +1,8 @@
+{
+  "name": "checkout-service",
+  "private": true,
+  "description": "Example Node service that serves a running Flagsmith experiment. Bumping its SDK triggers the HYDRA gate.",
+  "dependencies": {
+    "flagsmith-nodejs": "8.1.1"
+  }
+}

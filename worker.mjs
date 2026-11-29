@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 
 const packages = new Map([
   ['current', '@flagsmith/nodejs'],
@@ -16,7 +17,9 @@ function describe(flag) {
 
 let snapshot;
 try {
-  const sdkPackage = packages.get(process.argv[2] ?? 'current');
+  // 'release' loads an SDK release HYDRA installed into its cache (argv[3] is the generated loader).
+  const release = process.argv[2] === 'release' && /[\\/]hydra-load\.mjs$/.test(process.argv[3] ?? '');
+  const sdkPackage = release ? pathToFileURL(process.argv[3]).href : packages.get(process.argv[2] ?? 'current');
   if (!sdkPackage) throw new TypeError('Unknown SDK slot');
   const { Flagsmith, LocalFileHandler } = await import(sdkPackage);
   const { path, feature, identity, traits, identities } = JSON.parse(readFileSync(0, 'utf8'));

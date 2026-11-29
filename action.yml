@@ -18,11 +18,14 @@ inputs:
   feature:
     description: Feature with the running experiment (required for a live capture).
     required: false
+  sdk-manifest:
+    description: Zero-config mode for pull requests. Path to the package.json or requirements.txt that pins the Flagsmith SDK; the gate compares the release on the base branch with the release in the pull request.
+    required: false
   baseline:
-    description: SDK release you run today (python, 8.1.0, 8.1.1 or current).
+    description: SDK release you run today, e.g. node@8.1.1 or python@5.5.0 (any official release). Ignored when sdk-manifest detects one.
     default: "8.1.1"
   candidate:
-    description: SDK release you want to upgrade to (python, 8.1.0, 8.1.1 or current = Node 9.5.0).
+    description: SDK release you want to upgrade to, e.g. node@9.5.0 or python@6.7.0. Ignored when sdk-manifest detects one.
     default: current
   cohort-identities:
     description: Number of synthetic identities to evaluate in every SDK (10–5000).
@@ -33,6 +36,12 @@ inputs:
   fail-on-unsafe:
     description: Fail the step when the gate does not pass. Set to "false" to only report.
     default: "true"
+  comment-on-pr:
+    description: On pull_request events, post the report as one pull-request comment that is updated on every push (needs `pull-requests: write`).
+    default: "true"
+  github-token:
+    description: Token used for the pull-request comment.
+    default: ${{ github.token }}
 
 outputs:
   classification:
@@ -50,6 +59,12 @@ outputs:
   fixture:
     description: Path to the fixture that was gated (captured or given).
     value: ${{ steps.gate.outputs.fixture }}
+  baseline:
+    description: Baseline SDK release that was gated (detected from sdk-manifest when set).
+    value: ${{ steps.gate.outputs.baseline }}
+  candidate:
+    description: Candidate SDK release that was gated.
+    value: ${{ steps.gate.outputs.candidate }}
 
 runs:
   using: composite
@@ -80,6 +95,11 @@ runs:
         INPUT_COHORT: ${{ inputs.cohort-identities }}
         INPUT_MAX_MOVED: ${{ inputs.max-moved-identities }}
         INPUT_FAIL: ${{ inputs.fail-on-unsafe }}
+        INPUT_MANIFEST: ${{ inputs.sdk-manifest }}
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        GH_TOKEN: ${{ inputs.github-token }}
       run: |
         out="${RUNNER_TEMP}/hydra"
         mkdir -p "$out"
@@ -94,10 +114,32 @@ runs:
           echo "::error title=HYDRA::Set either 'fixture' or 'flagsmith-api-url' + 'flagsmith-server-key' + 'feature'"
           echo "exit-code=2" >> "$GITHUB_OUTPUT"; exit 2
         fi
+        if [ -n "$INPUT_MANIFEST" ] && [ -n "$BASE_SHA" ]; then
+          for side in base head; do
+            sha="$BASE_SHA"; [ "$side" = head ] && sha="$HEAD_SHA"
+            file="$out/$side-$(basename "$INPUT_MANIFEST")"
+            gh api -H "Accept: application/vnd.github.raw" "repos/$HEAD_REPO/contents/$INPUT_MANIFEST?ref=$sha" > "$file" 2>/dev/null \
+              || gh api -H "Accept: application/vnd.github.raw" "repos/$GITHUB_REPOSITORY/contents/$INPUT_MANIFEST?ref=$sha" > "$file"
+          done
+          INPUT_BASELINE="$(python "$HYDRA" sdk-release "$out/base-$(basename "$INPUT_MANIFEST")")" || INPUT_BASELINE=""
+          INPUT_CANDIDATE="$(python "$HYDRA" sdk-release "$out/head-$(basename "$INPUT_MANIFEST")")" || INPUT_CANDIDATE=""
+          if [ -z "$INPUT_BASELINE" ] || [ -z "$INPUT_CANDIDATE" ]; then
+            echo "::error title=HYDRA::No pinned Flagsmith SDK release found in $INPUT_MANIFEST"
+            echo "exit-code=2" >> "$GITHUB_OUTPUT"; exit 2
+          fi
+          echo "HYDRA detected the SDK change in $INPUT_MANIFEST: $INPUT_BASELINE → $INPUT_CANDIDATE"
+          if [ "$INPUT_BASELINE" = "$INPUT_CANDIDATE" ]; then
+            echo "### HYDRA experiment safety gate: no Flagsmith SDK change in \`$INPUT_MANIFEST\` ($INPUT_BASELINE)" | tee "$out/cohort-gate.md" >> "$GITHUB_STEP_SUMMARY"
+            { echo "exit-code=0"; echo "classification=NO_SDK_CHANGE"; } >> "$GITHUB_OUTPUT"; exit 0
+          fi
+        fi
+        echo "baseline=$INPUT_BASELINE" >> "$GITHUB_OUTPUT"
+        echo "candidate=$INPUT_CANDIDATE" >> "$GITHUB_OUTPUT"
         status=0
         python "$HYDRA" cohort-gate "$fixture" --baseline "$INPUT_BASELINE" --candidate "$INPUT_CANDIDATE" \
           --cohort-identities "$INPUT_COHORT" --max-moved-identities "$INPUT_MAX_MOVED" \
-          --report "$out/cohort-gate.json" --markdown "$GITHUB_STEP_SUMMARY" --summary || status=$?
+          --report "$out/cohort-gate.json" --markdown "$out/cohort-gate.md" --summary || status=$?
+        cat "$out/cohort-gate.md" >> "$GITHUB_STEP_SUMMARY"
         python - "$out/cohort-gate.json" >> "$GITHUB_OUTPUT" <<'PY'
         import json, sys
         report = json.load(open(sys.argv[1]))
@@ -107,10 +149,36 @@ runs:
         echo "exit-code=$status" >> "$GITHUB_OUTPUT"
         echo "report=$out/cohort-gate.json" >> "$GITHUB_OUTPUT"
         echo "fixture=$fixture" >> "$GITHUB_OUTPUT"
+        echo "markdown=$out/cohort-gate.md" >> "$GITHUB_OUTPUT"
         if [ "$status" -eq 1 ]; then
           level=error; [ "$INPUT_FAIL" = "true" ] || level=warning
           echo "::$level title=HYDRA experiment safety gate::$INPUT_BASELINE → $INPUT_CANDIDATE would corrupt the running experiment (see the job summary)"
         fi
-        if [ "$INPUT_FAIL" = "true" ] && [ "$status" -ne 0 ]; then exit "$status"; fi
-        if [ "$status" -eq 2 ]; then exit 2; fi
+        exit 0
+    - name: Comment the report on the pull request
+      if: ${{ inputs.comment-on-pr == 'true' && github.event_name == 'pull_request' && steps.gate.outputs.markdown != '' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPORT: ${{ steps.gate.outputs.markdown }}
+        PR: ${{ github.event.pull_request.number }}
+        CANDIDATE: ${{ steps.gate.outputs.candidate }}
+      run: |
+        marker="<!-- hydra-experiment-gate:${CANDIDATE} -->"
+        body_file="${RUNNER_TEMP}/hydra/comment.md"
+        { echo "$marker"; cat "$REPORT"; echo; echo "<sub>Updated for ${GITHUB_SHA::7} by the HYDRA experiment safety gate.</sub>"; } > "$body_file"
+        existing="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq ".[] | select(.body | startswith(\"$marker\")) | .id" 2>/dev/null | head -n1)" || existing=""
+        if [ -n "$existing" ]; then
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F "body=@$body_file" >/dev/null || echo "::warning title=HYDRA::Could not update the pull-request comment (needs pull-requests: write)"
+        else
+          gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F "body=@$body_file" >/dev/null || echo "::warning title=HYDRA::Could not comment on the pull request (needs pull-requests: write)"
+        fi
+    - name: Enforce the gate
+      shell: bash
+      env:
+        STATUS: ${{ steps.gate.outputs.exit-code }}
+        INPUT_FAIL: ${{ inputs.fail-on-unsafe }}
+      run: |
+        if [ "$INPUT_FAIL" = "true" ] && [ "$STATUS" != "0" ]; then exit "$STATUS"; fi
+        if [ "$STATUS" = "2" ]; then exit 2; fi
         exit 0
