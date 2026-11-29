@@ -607,7 +607,11 @@ async function experimentsView(token) {
   const safety = element('section', undefined, {class:'experiment-panel', 'aria-labelledby':'safety-heading'});
   const safetyBody = element('div');
   safety.append(element('h2', 'Experiment safety gate · SDK upgrades', {id:'safety-heading'}), safetyBody);
-  view.append(plane, experiment, safety);
+  const releases = element('section', undefined, {class:'experiment-panel', 'aria-labelledby':'matrix-heading'});
+  const releasesBody = element('div', 'Loading the SDK release matrix…', {role:'status'});
+  releases.append(element('h2', 'Every official SDK release vs this experiment', {id:'matrix-heading'}), releasesBody);
+  view.append(plane, experiment, releases, safety);
+  let safetyControls;
   let planeState, policyOpen = false;
 
   async function loadPlane() {
@@ -754,6 +758,43 @@ async function experimentsView(token) {
       result.replaceChildren(...cohortReport(data));
     }, status));
     safetyBody.append(form, status, result);
+    safetyControls = {
+      check(release) {
+        if (![...candidate.options].some(option => option.value === release)) candidate.append(element('option', release, {value:release}));
+        candidate.value = release;
+        safety.scrollIntoView({behavior:'smooth', block:'start'});
+        form.querySelector('button')?.click();
+      },
+    };
+  }
+
+  const verdicts = {COHORT_STABLE:['safe', 'Safe'], COHORT_STABLE_ATTRIBUTION_GAINED:['safe', 'Safe'], REFERENCE:['reference', 'Reference'],
+    ATTRIBUTION_LOST:['keys', 'No variant keys'], ATTRIBUTION_UNAVAILABLE:['keys', 'No variant keys'],
+    COHORT_MOVED:['moved', 'Experiment invisible · users reassigned'], CANDIDATE_CRASHES:['crash', 'SDK crashes'], EXECUTION_FAILURE:['na', 'Not evaluated']};
+  async function loadReleases() {
+    const data = await api('sdk-matrix');
+    if (token !== generation) return;
+    releasesBody.replaceChildren(element('p', 'HYDRA installed every Node release from 5.0.0 to 9.5.0 and every Python release from 3.0.0 to 6.7.0 from npm and PyPI, and evaluated the same '
+      + data.cohort_size + ' identities of the frozen experiment in each one. Reference: Python 6.7.0. Select a release to gate it against the live experiment.'));
+    const legend = element('p', undefined, {class:'release-legend'});
+    for (const [kind, label] of [['safe', 'Safe'], ['keys', 'No variant keys (exposures unattributable)'], ['moved', 'Experiment invisible: users reassigned'], ['crash', 'SDK crashes'], ['na', 'Not evaluated']])
+      legend.append(element('span', label, {class:'chip chip-' + kind}));
+    releasesBody.append(legend);
+    for (const sdk of ['node', 'python']) {
+      const rows = data.rows.filter(row => row.release.startsWith(sdk + '@'));
+      const strip = element('div', undefined, {class:'release-strip', role:'list', 'aria-label':(sdk === 'node' ? 'Node' : 'Python') + ' SDK releases'});
+      for (const row of rows) {
+        const [kind, label] = verdicts[row.classification] ?? ['na', row.classification];
+        const chip = element('button', row.release.split('@')[1], {type:'button', role:'listitem', class:'chip chip-' + kind,
+          title: row.release + ' · ' + label + (row.moved_identities ? ' · ' + row.moved_identities + ' identities move' : '') + (row.reason ? ' · ' + row.reason : '')});
+        chip.onclick = () => safetyControls?.check(row.release);
+        strip.append(chip);
+      }
+      releasesBody.append(element('h3', sdk === 'node' ? 'Node SDK (flagsmith-nodejs · @flagsmith/nodejs)' : 'Python SDK (flagsmith)'), strip);
+    }
+    const counts = data.rows.reduce((totals, row) => { const kind = (verdicts[row.classification] ?? ['na'])[0]; totals[kind] = (totals[kind] ?? 0) + 1; return totals; }, {});
+    releasesBody.append(element('p', data.rows.length + ' releases · safe ' + (counts.safe ?? 0) + ' · no variant keys ' + (counts.keys ?? 0)
+      + ' · experiment invisible ' + (counts.moved ?? 0) + ' · crashes ' + (counts.crash ?? 0) + ' · not evaluated ' + (counts.na ?? 0), {class:'mono'}));
   }
 
   function cohortReport({report, exit_code, fixture}) {
@@ -788,6 +829,7 @@ async function experimentsView(token) {
 
   try { await loadPlane(); } catch (error) { planeBody.textContent = error.message; }
   renderSafety();
+  loadReleases().catch(error => { releasesBody.textContent = error.message; });
   let gateEnabled = planeState?.flags?.hydra_cohort_gate?.enabled;
   planePoll = setInterval(async () => {
     try {

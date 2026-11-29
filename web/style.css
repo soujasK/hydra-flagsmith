@@ -331,3 +331,15 @@ pre { max-height: 30rem; overflow: auto; white-space: pre-wrap; background: #eae
 .decision-hold_guardrail_breached strong, .decision-do_not_act strong { color: var(--signal); }
 .decision-collecting_data, .decision-inconclusive, .decision-no_results { border-color: #8b8a6b; background: #efeee3; }
 .ship-panel { margin-top: 18px; }
+
+.release-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px; }
+.release-legend .chip { cursor: default; }
+.release-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 8px 4px; }
+.chip { font: 600 .82rem/1 var(--mono, ui-monospace, monospace); padding: 7px 10px; border: 1px solid transparent; border-radius: 999px; cursor: pointer; }
+button.chip:hover, button.chip:focus-visible { outline: 2px solid var(--ink, #111); outline-offset: 1px; }
+.chip-safe { background: #dcefe1; color: #1f5a37; border-color: #8cc29d; }
+.chip-reference { background: #1f5a37; color: #fff; }
+.chip-keys { background: #f6ecd2; color: #7a5a00; border-color: #e0c77d; }
+.chip-moved { background: #f7dcd6; color: #9c2b16; border-color: #e39b8c; }
+.chip-crash { background: #3b1d18; color: #ffd9cf; }
+.chip-na { background: #ecebe6; color: #6d6b63; border-color: #d6d4cb; }

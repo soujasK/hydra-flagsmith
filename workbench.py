@@ -17,7 +17,7 @@ from hydra import (DEFAULT_FAMILIES, FAMILIES, ROOT, STRATEGIES, CampaignCoverag
                    replay, run_campaign, spec_proposal, versions)
 from controlplane import (COHORT_FLAG, GUARDRAIL_EVENT, PRIMARY_EVENT, STRATEGY_FLAG, ControlPlane,
                           branch_outcome, decide, run_trial)
-from cohort import SLOTS, fixture_from_document, gate
+from cohort import RELEASE, SLOTS, fixture_from_document, gate
 
 POOL = ThreadPoolExecutor(max_workers=2)
 TRIAL_POOL = ThreadPoolExecutor(max_workers=1)
@@ -342,6 +342,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_data(saved)
             except (OSError, KeyError, ValueError):
                 return self.send_data({"error": "Saved comparison unavailable. Run the selected releases to collect evidence."}, 503)
+        if path == "/api/sdk-matrix":
+            try:
+                return self.send_data(json.loads((ROOT / "audit/sdk-experiment-matrix.json").read_bytes()))
+            except (OSError, ValueError):
+                return self.send_data({"error": "No matrix yet. Run python hydra.py cohort-matrix FIXTURE "
+                                                "--report audit/sdk-experiment-matrix.json"}, 404)
         if path == "/api/control-plane":
             try:
                 return self.send_data(control_plane_state())
@@ -634,8 +640,9 @@ class Handler(BaseHTTPRequestHandler):
                 policy, source = PLANE.policy()
                 baseline = body.get("baseline", policy["baseline"])
                 candidate = body.get("candidate", policy["candidate"])
-                if baseline not in SLOTS or candidate not in SLOTS or baseline == candidate:
-                    return self.send_data({"error": "Choose two different installed SDKs."}, 400)
+                valid = lambda slot: isinstance(slot, str) and (slot in SLOTS or RELEASE.match(slot))
+                if not valid(baseline) or not valid(candidate) or baseline == candidate:
+                    return self.send_data({"error": "Choose two different SDKs (installed, or node@X.Y.Z / python@X.Y.Z)."}, 400)
                 if not COHORT_LOCK.acquire(blocking=False):
                     return self.send_data({"error": "A cohort check is already running."}, 409)
                 try:
