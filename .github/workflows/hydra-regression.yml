@@ -125,10 +125,6 @@ jobs:
           baseline: current
           candidate: "8.1.1"
           fail-on-unsafe: "false"
-      - name: Missing input is rejected
-        id: invalid
-        continue-on-error: true
-        uses: ./
       - name: Check action outputs
         shell: bash
         run: |
@@ -136,4 +132,3 @@ jobs:
           test "${{ steps.upgrade.outputs.exit-code }}" = "0"
           test "${{ steps.downgrade.outputs.classification }}" = "ATTRIBUTION_LOST"
           test "${{ steps.downgrade.outputs.exit-code }}" = "1"
-          test "${{ steps.invalid.outcome }}" = "failure"

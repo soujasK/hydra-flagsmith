@@ -108,7 +108,8 @@ runs:
         echo "report=$out/cohort-gate.json" >> "$GITHUB_OUTPUT"
         echo "fixture=$fixture" >> "$GITHUB_OUTPUT"
         if [ "$status" -eq 1 ]; then
-          echo "::error title=HYDRA experiment safety gate::$INPUT_BASELINE → $INPUT_CANDIDATE would corrupt the running experiment (see the job summary)"
+          level=error; [ "$INPUT_FAIL" = "true" ] || level=warning
+          echo "::$level title=HYDRA experiment safety gate::$INPUT_BASELINE → $INPUT_CANDIDATE would corrupt the running experiment (see the job summary)"
         fi
         if [ "$INPUT_FAIL" = "true" ] && [ "$status" -ne 0 ]; then exit "$status"; fi
         if [ "$status" -eq 2 ]; then exit 2; fi
