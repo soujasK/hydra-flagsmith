@@ -162,14 +162,14 @@ Everything below runs against **self-hosted Flagsmith 2.294.0** (open source, Do
 
 These numbers come from the live self-hosted instance and the pinned official SDKs. They are reproducible with the commands below.
 
-**Experiment on HYDRA's own generator** (200 campaigns of 3 cases, statistics from the Flagsmith results API, two independent runs):
+**Experiment on HYDRA's own generator** (440 campaigns so far, each one a Flagsmith identity; statistics from the Flagsmith results API):
 
 | Metric | Uniform (control) | Boundary-biased | Lift | 95% credible interval | Chance to win |
 | --- | --- | --- | --- | --- | --- |
-| Override branch reached (primary) | 64–66% | 96% | +45% to +48% | entirely above zero | > 99.99% |
-| Default branch reached (guardrail) | 97–100% | 76–79% | −21% | entirely below zero | ≈ 0% |
+| Override branch reached (primary) | 66.5% of 227 | 94.4% of 213 | **+41.9%** | +27.9% to +55.8% | 100% |
+| Default branch reached (guardrail) | 97.8% of 227 | 74.2% of 213 | **−24.2%** | −30.4% to −17.9% | 0% |
 
-**Decision: hold.** The variation wins its primary metric decisively but breaks the guardrail, so HYDRA keeps `uniform`. Shipping the primary-metric winner would have cut default-branch coverage by a fifth.
+**Decision: hold.** The variation wins its primary metric decisively, and Flagsmith's own page suggests rolling it out, but it breaks the guardrail, so HYDRA keeps `uniform`. Shipping the primary-metric winner would cut default-branch coverage by about a quarter. Earlier checkpoints (200 campaigns, two independent runs: +45% to +48% and −21%) reached the same decision. [Track 1 walkthrough video](https://youtu.be/4NLjNCVRJjs)
 
 **Experiment safety gate** on the running experiment (400 identities):
 
