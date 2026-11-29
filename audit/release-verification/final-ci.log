@@ -1,0 +1,11 @@
+diagnostic-replay exit 0 INJECTED_FAULT
+diagnostic-ci exit 2 INJECTED_FAULT
+sdk-spec-proposal exit 0 
+reviewed-regression exit 0 PASS
+local-wrong-expectation-result exit 1 VIOLATION
+corrected-expectation-result exit 0 PASS
+invalid-fixture-result exit 2 INVALID_SCENARIO
+worker-unavailable exit 2 INFRA_ERROR
+coverage-30 exit 1 
+coverage-12 exit 0 
+CI rehearsal passed

@@ -1,0 +1,47 @@
+{
+  "snapshots": {
+    "python_snapshot": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+    "node_snapshot": "b96853564312c6c1664145b477868c945e633004cffde8a63f7c2cea9664df0f",
+    "python_value": "segment-value",
+    "node_value": "some-value",
+    "verdict": "INCOMPARABLE"
+  },
+  "campaigns": {
+    "overlap": [
+      {
+        "id": "e2ab9754450344c18b43bd1256a987d6",
+        "seed": 813,
+        "state": "running",
+        "evaluated": 0,
+        "requested": 20
+      },
+      {
+        "id": "70d093608e5c41d381101e9b3fcfcfa7",
+        "seed": 814,
+        "state": "running",
+        "evaluated": 0,
+        "requested": 6
+      }
+    ],
+    "final": [
+      {
+        "id": "e2ab9754450344c18b43bd1256a987d6",
+        "seed": 813,
+        "state": "cancelled",
+        "evaluated": 1,
+        "requested": 20
+      },
+      {
+        "id": "70d093608e5c41d381101e9b3fcfcfa7",
+        "seed": 814,
+        "state": "completed",
+        "evaluated": 6,
+        "requested": 6
+      }
+    ],
+    "resume_after": "568",
+    "received": [
+      "569"
+    ]
+  }
+}

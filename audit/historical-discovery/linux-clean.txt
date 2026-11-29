@@ -1,0 +1,4 @@
+Generated witness on 8.1.0: exit 1
+Generated witness on 8.1.1: exit 0
+Reviewed fixture: exit 0
+Generated campaign: all repeat evidence equals original

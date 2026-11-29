@@ -1,0 +1,183 @@
+{
+  "fixture_schema": 1,
+  "scenario": {
+    "schema": 1,
+    "generator": 1,
+    "seed": 2718,
+    "index": 0,
+    "family": "trait-boundary",
+    "origin": "generated-synthetic",
+    "fixture_base": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+    "feature": "checkout",
+    "identity": "synthetic-reviewer",
+    "traits": {
+      "foo": "bar"
+    },
+    "document": {
+      "api_key": "hydra_fixture",
+      "name": "Test Environment",
+      "project": {
+        "name": "Test project",
+        "organisation": {
+          "feature_analytics": false,
+          "name": "Test Org",
+          "id": 1,
+          "persist_trait_data": true,
+          "stop_serving_flags": false
+        },
+        "id": 1,
+        "hide_disabled_flags": false,
+        "segments": [
+          {
+            "id": 1,
+            "name": "Test segment",
+            "rules": [
+              {
+                "type": "ALL",
+                "rules": [
+                  {
+                    "type": "ALL",
+                    "rules": [],
+                    "conditions": [
+                      {
+                        "operator": "EQUAL",
+                        "value": "bar",
+                        "property_": "foo"
+                      }
+                    ]
+                  }
+                ],
+                "conditions": []
+              }
+            ],
+            "feature_states": [
+              {
+                "multivariate_feature_state_values": [],
+                "feature_state_value": "segment-value",
+                "django_id": 2,
+                "featurestate_uuid": "b17fe07f-b6e8-4056-8ded-234d84f6e5c8",
+                "feature": {
+                  "name": "checkout",
+                  "type": "STANDARD",
+                  "id": 1
+                },
+                "segment_id": 1,
+                "enabled": true,
+                "feature_segment": {
+                  "priority": 0
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "segment_overrides": [],
+      "id": 1,
+      "feature_states": [
+        {
+          "multivariate_feature_state_values": [],
+          "feature_state_value": "some-value",
+          "django_id": 1,
+          "featurestate_uuid": "799d42c3-e973-4d43-957a-35a2aea169c1",
+          "feature": {
+            "name": "checkout",
+            "type": "STANDARD",
+            "id": 1
+          },
+          "segment_id": null,
+          "enabled": true,
+          "feature_segment": null
+        }
+      ],
+      "updated_at": "2023-07-14T16:12:00.000000Z",
+      "identity_overrides": []
+    },
+    "injected": false
+  },
+  "scenario_hash": "7b284bc50921fc89aa32c86987f3a44331a6adc299da8489c4a118bc7419b33a",
+  "report": {
+    "verdict": "PASS",
+    "underlying": "PASS",
+    "observation": {
+      "python": {
+        "found": true,
+        "enabled": true,
+        "valuePresent": true,
+        "value": "segment-value",
+        "variant": null
+      },
+      "node": {
+        "found": true,
+        "enabled": true,
+        "valuePresent": true,
+        "value": "segment-value",
+        "variant": null
+      },
+      "python_snapshot": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+      "node_snapshot": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+      "mode": "offline"
+    },
+    "relations": {
+      "irrelevant-trait": {
+        "verdict": "PASS",
+        "affected": [],
+        "observation": {
+          "python": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "node": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "python_snapshot": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+          "node_snapshot": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+          "mode": "offline"
+        }
+      },
+      "unrelated-flag": {
+        "verdict": "PASS",
+        "affected": [],
+        "observation": {
+          "python": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "node": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "python_snapshot": "1dadcfcd6aad165137c212627890243d3807d2c589cb42aeb012c626f96ed02f",
+          "node_snapshot": "1dadcfcd6aad165137c212627890243d3807d2c589cb42aeb012c626f96ed02f",
+          "mode": "offline"
+        }
+      }
+    },
+    "signature": "258ed0e2555d23bed2cab8d4d5929222c7fd3135d815ec5f42fc06f9a11a92bb",
+    "versions": {
+      "python": "6.7.0",
+      "node": "9.5.0"
+    }
+  },
+  "contract": "Segment override wins for matching identity traits",
+  "notice": null,
+  "expected_result": {
+    "found": true,
+    "enabled": true,
+    "valuePresent": true,
+    "value": "segment-value",
+    "variant": null
+  }
+}

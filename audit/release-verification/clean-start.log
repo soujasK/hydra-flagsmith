@@ -1,0 +1,11 @@
+First run of python start_demo.py on an isolated Compose project with fresh volumes
+{"verdict": "PASS", "versions": {"python": "6.7.0", "node": "9.5.0"}, "snapshot": "855353cf693043255647e6e24e7afcd6bd3577aaaf1f78f38e6ac65e0ed83e1c", "traits": {}, "value": "standard"}
+{"verdict": "PASS", "versions": {"python": "6.7.0", "node": "9.5.0"}, "snapshot": "855353cf693043255647e6e24e7afcd6bd3577aaaf1f78f38e6ac65e0ed83e1c", "traits": {"plan": "reviewer"}, "value": "review"}
+Repeated run on the same project
+Verifying the existing checkout environment.
+{"verdict": "PASS", "versions": {"python": "6.7.0", "node": "9.5.0"}, "snapshot": "696c67a8d6f5695cd0f56806674ecee029d43e0da2c2ebe1636b552505743a15", "traits": {}, "value": "standard"}
+{"verdict": "PASS", "versions": {"python": "6.7.0", "node": "9.5.0"}, "snapshot": "696c67a8d6f5695cd0f56806674ecee029d43e0da2c2ebe1636b552505743a15", "traits": {"plan": "reviewer"}, "value": "review"}
+ok
+Ran 33 tests in 10.938s
+OK
+Live capture -> four persisted cases -> browser evidence -> independent CI replay PASS (exit 0)

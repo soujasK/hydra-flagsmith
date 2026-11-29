@@ -1,0 +1,42 @@
+{
+  "rejections": {
+    "count zero": 400,
+    "count above limit": 400,
+    "float count": 400,
+    "boolean seed": 400,
+    "seed outside range": 400,
+    "string boolean": 400,
+    "empty families": 400,
+    "unknown family": 400,
+    "nested family": 400,
+    "missing fields": 400,
+    "malformed JSON": 400
+  },
+  "campaigns": {
+    "negative seed": {
+      "state": "completed",
+      "requested": 1,
+      "output": {
+        "PASS": 1
+      }
+    },
+    "diagnostic": {
+      "state": "completed",
+      "requested": 1,
+      "output": {
+        "INJECTED_FAULT": 1
+      }
+    },
+    "precedence budget": {
+      "state": "completed",
+      "requested": 30,
+      "output": {
+        "PASS": 12
+      }
+    }
+  },
+  "live": {
+    "default": "PASS",
+    "matched": "PASS"
+  }
+}

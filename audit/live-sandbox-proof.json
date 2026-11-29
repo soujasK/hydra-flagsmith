@@ -1,0 +1,19 @@
+{
+  "source": "live local Flagsmith environment document",
+  "evaluation_mode": "offline",
+  "versions": {
+    "node": "9.5.0",
+    "python": "6.7.0"
+  },
+  "snapshot": "22db2ad4f70828a474b46999f6146ece335cda26f969d1607c5ebea3ef15c5f9",
+  "values": {
+    "default": {
+      "python": "standard",
+      "node": "standard"
+    },
+    "matched": {
+      "python": "review",
+      "node": "review"
+    }
+  }
+}

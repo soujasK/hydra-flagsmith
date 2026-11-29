@@ -1,0 +1,203 @@
+{
+  "fixture_schema": 1,
+  "scenario": {
+    "document": {
+      "api_key": "hydra_fixture",
+      "feature_states": [
+        {
+          "django_id": 1,
+          "enabled": false,
+          "feature": {
+            "id": 1,
+            "name": "checkout",
+            "type": "STANDARD"
+          },
+          "feature_segment": null,
+          "feature_state_value": "false",
+          "featurestate_uuid": "799d42c3-e973-4d43-957a-35a2aea169c1",
+          "multivariate_feature_state_values": [],
+          "segment_id": null
+        }
+      ],
+      "id": 1,
+      "identity_overrides": [],
+      "name": "Test Environment",
+      "project": {
+        "hide_disabled_flags": false,
+        "id": 1,
+        "name": "Test project",
+        "organisation": {
+          "feature_analytics": false,
+          "id": 1,
+          "name": "Test Org",
+          "persist_trait_data": true,
+          "stop_serving_flags": false
+        },
+        "segments": [
+          {
+            "feature_states": [
+              {
+                "django_id": 2,
+                "enabled": true,
+                "feature": {
+                  "id": 1,
+                  "name": "checkout",
+                  "type": "STANDARD"
+                },
+                "feature_segment": {
+                  "priority": 0
+                },
+                "feature_state_value": "segment-value",
+                "featurestate_uuid": "b17fe07f-b6e8-4056-8ded-234d84f6e5c8",
+                "multivariate_feature_state_values": [],
+                "segment_id": 1
+              }
+            ],
+            "id": 1,
+            "name": "Test segment",
+            "rules": [
+              {
+                "conditions": [],
+                "rules": [
+                  {
+                    "conditions": [
+                      {
+                        "operator": "EQUAL",
+                        "property_": "foo",
+                        "value": "bar"
+                      }
+                    ],
+                    "rules": [],
+                    "type": "ALL"
+                  }
+                ],
+                "type": "ALL"
+              }
+            ]
+          }
+        ]
+      },
+      "segment_overrides": [],
+      "updated_at": "2023-07-14T16:12:00.000000Z"
+    },
+    "family": "flag-state",
+    "feature": "checkout",
+    "fixture_base": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+    "generator": 1,
+    "identity": "synthetic-reviewer",
+    "index": 0,
+    "injected": false,
+    "origin": "generated-synthetic",
+    "schema": 1,
+    "seed": 17,
+    "traits": {
+      "foo": "bar"
+    }
+  },
+  "scenario_hash": "b078ad765776bc539d1a93d48f2e2e2e5dfef29a097c306b037ac1adf69169b7",
+  "report": {
+    "verdict": "PASS",
+    "underlying": "PASS",
+    "observation": {
+      "python": {
+        "found": true,
+        "enabled": true,
+        "valuePresent": true,
+        "value": "segment-value",
+        "variant": null
+      },
+      "node": {
+        "found": true,
+        "enabled": true,
+        "valuePresent": true,
+        "value": "segment-value",
+        "variant": null
+      },
+      "python_snapshot": "ae2df761584a8c87e550c0c1ba80e34c809424dc525307fece28d8bbe688f238",
+      "node_snapshot": "ae2df761584a8c87e550c0c1ba80e34c809424dc525307fece28d8bbe688f238",
+      "mode": "offline"
+    },
+    "relations": {
+      "irrelevant-trait": {
+        "verdict": "PASS",
+        "affected": [],
+        "observation": {
+          "python": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "node": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "python_snapshot": "ae2df761584a8c87e550c0c1ba80e34c809424dc525307fece28d8bbe688f238",
+          "node_snapshot": "ae2df761584a8c87e550c0c1ba80e34c809424dc525307fece28d8bbe688f238",
+          "mode": "offline"
+        }
+      },
+      "unrelated-flag": {
+        "verdict": "PASS",
+        "affected": [],
+        "observation": {
+          "python": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "node": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "python_snapshot": "dc3c5bef304c79e53f32a0ed3537811fada9fdff2ce0e3d40b80611e3f353883",
+          "node_snapshot": "dc3c5bef304c79e53f32a0ed3537811fada9fdff2ce0e3d40b80611e3f353883",
+          "mode": "offline"
+        }
+      }
+    },
+    "signature": "258ed0e2555d23bed2cab8d4d5929222c7fd3135d815ec5f42fc06f9a11a92bb",
+    "versions": {
+      "python": "6.7.0",
+      "node": "9.5.0"
+    }
+  },
+  "contract": "PROPOSED_FROM_PINNED_SPEC",
+  "manifest": {
+    "platform": "Linux",
+    "python_runtime": "3.12.16",
+    "sdk_versions": {
+      "python": "6.7.0",
+      "node": "9.5.0"
+    },
+    "snapshot": "ae2df761584a8c87e550c0c1ba80e34c809424dc525307fece28d8bbe688f238",
+    "replay_command": "python hydra.py replay PATH",
+    "limitations": [
+      "Offline evaluation only",
+      "Synthetic data",
+      "An SDK difference alone does not establish expected behavior"
+    ]
+  },
+  "notice": null,
+  "expected_result": {
+    "found": true,
+    "enabled": false,
+    "valuePresent": true,
+    "value": "segment-value",
+    "variant": null
+  },
+  "contract_basis": "https://github.com/Flagsmith/sdk-spec/blob/942568f18f0b0178c61975c6d6e3b73ec7bf9864/features/local__get_identity_flags.feature",
+  "source": {
+    "scenario_hash": "92ba4433534e081ebfe6e3abc6065d03f2f27c12ec97283a2242f5d051329a5f",
+    "injected": true
+  }
+}

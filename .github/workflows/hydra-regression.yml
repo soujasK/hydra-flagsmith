@@ -1,0 +1,76 @@
+name: HYDRA regression
+on: [push, pull_request]
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install pinned SDKs
+        shell: bash
+        run: |
+          mkdir -p reports
+          python -m pip install -r requirements.txt 2>&1 | tee reports/pip.log
+          npm ci 2>&1 | tee reports/npm.log
+      - name: Reliability suite
+        shell: bash
+        run: python hydra.py doctor --full 2>&1 | tee reports/doctor.log
+      - name: Require all distinct precedence evaluations
+        shell: bash
+        run: python hydra.py fuzz --seed 7 --cases 12 --family segment-precedence --min-evaluated 12 2>reports/coverage.stderr.log | tee reports/coverage.jsonl
+      - name: Replay reviewed fixture
+        shell: bash
+        run: python hydra.py replay fixtures/segment-match.json --ci 2>reports/reviewed.stderr.log | tee reports/reviewed-replay.json
+      - name: Propose and replay a regression from the minimized diagnostic
+        shell: bash
+        run: |
+          python hydra.py export-spec fixtures/controls/reduced-segment.json --regression-output reports/generated-regression.json 2>reports/spec.stderr.log | tee reports/sdk-spec-proposal.json
+          python hydra.py replay reports/generated-regression.json --ci --check-proposal 2>reports/generated.stderr.log | tee reports/generated-replay.json
+      - name: Verify the documented Node upgrade fix
+        shell: bash
+        run: python hydra.py upgrade-node fixtures/node-upgrade-273.json | tee reports/node-upgrade.json
+      - name: Recheck the generated historical witness on both releases
+        shell: bash
+        run: |
+          affected_status=0
+          python hydra.py check-node-history fixtures/node-generated-273.json --slot 8.1.0 >reports/generated-affected.json || affected_status=$?
+          test "$affected_status" -eq 1
+          python hydra.py check-node-history fixtures/node-generated-273.json --slot 8.1.1 >reports/generated-corrected.json
+      - name: Capture self-hosted checkout and replay its browser export in CI
+        shell: bash
+        env:
+          HYDRA_BROWSER_CHANNEL: chromium
+        run: |
+          export FLAGSMITH_DB_PASSWORD="$(openssl rand -hex 20)"
+          export FLAGSMITH_DJANGO_SECRET="$(openssl rand -hex 32)"
+          docker compose up -d --wait --wait-timeout 300
+          python sandbox_smoke.py --connect-workbench
+          python -m pip install playwright==1.65.2
+          python -m playwright install --with-deps chromium
+          python hydra.py serve >reports/workbench.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" || true' EXIT
+          curl --fail --silent --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:8765/api/health >/dev/null
+          python docs/sandbox_campaign_smoke.py reports/live-checkout
+      - name: Summarize the verified checkout upgrade
+        shell: bash
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          from upgrade import comparison_summary
+          report = json.loads(Path("reports/live-checkout/checkout-upgrade.json").read_bytes())
+          print("### Captured checkout upgrade\n\n```text")
+          print(comparison_summary(report, report["exit_code"]))
+          print("```\n\nThe hydra-verification artifact contains the portable input and full comparison.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hydra-verification
+          path: reports/

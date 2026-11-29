@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:15.5-alpine
+    environment:
+      POSTGRES_PASSWORD: ${FLAGSMITH_DB_PASSWORD:?Set a local database password}
+      POSTGRES_DB: flagsmith
+    volumes:
+      - flagsmith-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -d, flagsmith, -U, postgres]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  flagsmith:
+    image: docker.io/flagsmith/flagsmith:2.294.0
+    command: migrate-and-serve
+    healthcheck:
+      test: [CMD, flagsmith, healthcheck, tcp]
+      start_period: 180s
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    environment:
+      DATABASE_URL: postgresql://postgres:${FLAGSMITH_DB_PASSWORD:?Set a local database password}@postgres:5432/flagsmith
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,flagsmith
+      DJANGO_SECRET_KEY: ${FLAGSMITH_DJANGO_SECRET:?Set a local Django secret}
+    ports:
+      - "127.0.0.1:${HYDRA_FLAGSMITH_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+  workbench:
+    profiles: [workbench]
+    build: .
+    environment:
+      HYDRA_PORT: ${HYDRA_PORT:-8765}
+      HYDRA_FLAGSMITH_PORT: ${HYDRA_FLAGSMITH_PORT:-8000}
+      HYDRA_SANDBOX_KEY_FILE: /sandbox/sandbox-key
+      HYDRA_SANDBOX_URL: http://flagsmith:8000/api/v1/
+    ports:
+      - "127.0.0.1:${HYDRA_PORT:-8765}:${HYDRA_PORT:-8765}"
+    volumes:
+      - hydra-data:/var/lib/hydra
+      - type: bind
+        source: ./.hydra-local
+        target: /sandbox
+        read_only: true
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:${HYDRA_PORT:-8765}/api/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+volumes:
+  hydra-data:
+  flagsmith-data:

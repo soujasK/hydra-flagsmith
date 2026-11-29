@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "scenario": {
+    "document": {
+      "api_key": "hydra_fixture",
+      "name": "Test Environment",
+      "project": {
+        "name": "Test project",
+        "organisation": {
+          "feature_analytics": false,
+          "name": "Test Org",
+          "id": 1,
+          "persist_trait_data": true,
+          "stop_serving_flags": false
+        },
+        "id": 1,
+        "hide_disabled_flags": false,
+        "segments": []
+      },
+      "segment_overrides": [],
+      "id": 1,
+      "feature_states": [
+        {
+          "feature": {
+            "id": 707,
+            "name": "generated_checkout",
+            "type": "MULTIVARIATE"
+          },
+          "enabled": false,
+          "feature_state_value": "default",
+          "feature_segment": null,
+          "featurestate_uuid": "00000010-0000-0000-0000-000000000064",
+          "multivariate_feature_state_values": [
+            {
+              "percentage_allocation": 100,
+              "multivariate_feature_option": {
+                "value": "cohort-40"
+              },
+              "mv_fs_value_uuid": "00000010-0000-0000-0000-000000000028",
+              "id": 40
+            }
+          ]
+        }
+      ],
+      "updated_at": "2023-07-14T16:12:00.000000Z",
+      "identity_overrides": [
+        {
+          "identifier": "checkout-reviewer-66510",
+          "identity_uuid": "00000010-0000-0000-0000-000000000066",
+          "environment_api_key": "hydra_fixture",
+          "identity_features": [
+            {
+              "feature": {
+                "id": 707,
+                "name": "generated_checkout",
+                "type": "MULTIVARIATE"
+              },
+              "enabled": true,
+              "feature_state_value": "control",
+              "feature_segment": null,
+              "featurestate_uuid": "00000010-0000-0000-0000-000000000065",
+              "multivariate_feature_state_values": [
+                {
+                  "percentage_allocation": 100,
+                  "multivariate_feature_option": {
+                    "value": "cohort-1"
+                  },
+                  "mv_fs_value_uuid": "00000010-0000-0000-0000-000000000001"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "feature": "generated_checkout",
+    "identity": "checkout-reviewer-66510",
+    "traits": {}
+  },
+  "scenario_hash": "58f3d73c040a5452f78387119d0d01f58996ac9b07ccbd4248f689b8f5540c37",
+  "reviewed": {
+    "enabled": true,
+    "allowed_values": [
+      "cohort-1"
+    ],
+    "basis": "https://github.com/Flagsmith/flagsmith-nodejs-client/pull/279"
+  },
+  "provenance": {
+    "strategy": "issue-inspired-multivariate-identity-priority-v1",
+    "seed": 7,
+    "index": 2,
+    "priority": "uuid",
+    "identity_matches": true,
+    "weights": [
+      100,
+      0,
+      0
+    ]
+  },
+  "historical_predicate": {
+    "issue": "https://github.com/Flagsmith/flagsmith-nodejs-client/issues/273",
+    "signature": "c46a368047b6f264f85f6a3fde54e64c363f4be8e8545e4ddd1cca7805945046"
+  }
+}

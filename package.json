@@ -1,0 +1,10 @@
+{
+  "name": "hydra-flagsmith",
+  "private": true,
+  "version": "0.1.0",
+  "dependencies": {
+    "@flagsmith/nodejs": "9.5.0",
+    "flagsmith-after": "npm:flagsmith-nodejs@8.1.1",
+    "flagsmith-before": "npm:flagsmith-nodejs@8.1.0"
+  }
+}

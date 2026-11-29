@@ -1,0 +1,45 @@
+Traceback (most recent call last):
+  File "C:\Users\kudch\Downloads\flagsmith\docs\upgrade_smoke.py", line 77, in <module>
+    expect(table.get_by_role("row").filter(has_text="Multiple matching segment overrides")).to_contain_text("12 evaluated")
+  File "C:\Users\kudch\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\sync_api\_generated.py", line 14994, in to_contain_text
+    self._sync(
+  File "C:\Users\kudch\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\_sync_base.py", line 124, in _sync
+    return task.result()
+           ^^^^^^^^^^^^^
+  File "C:\Users\kudch\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\assertions.py", line 306, in to_contain_text
+    await self._expect_impl(
+  File "C:\Users\kudch\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\assertions.py", line 122, in _expect_impl
+    _record_soft_or_raise(
+  File "C:\Users\kudch\AppData\Local\Programs\Python\Python312\Lib\site-packages\playwright\_impl\_assertions.py", line 50, in _record_soft_or_raise
+    raise error
+AssertionError: Locator expected to contain text '12 evaluated'
+Actual value: Multiple matching segment overrides with distinct prioritiesGenerated combination11 evaluated 
+Call log:
+  - Expect "to_contain_text" get_by_role("table").filter(has_text="Spec relationship").get_by_role("row").filter(has_text="Multiple matching segment overrides") with timeout 5000ms
+  - waiting for get_by_role("table").filter(has_text="Spec relationship").get_by_role("row").filter(has_text="Multiple matching segment overrides")
+    5 � locator resolved to <tr>�</tr>
+      - unexpected value "Multiple matching segment overrides with distinct prioritiesGenerated combinationUnexplored in this run"
+    - locator resolved to <tr>�</tr>
+    - unexpected value "Multiple matching segment overrides with distinct prioritiesGenerated combination1 evaluated"
+    - locator resolved to <tr>�</tr>
+    - unexpected value "Multiple matching segment overrides with distinct prioritiesGenerated combination2 evaluated"
+    - locator resolved to <tr>�</tr>
+    - unexpected value "Multiple matching segment overrides with distinct prioritiesGenerated combination4 evaluated"
+    - locator resolved to <tr>�</tr>
+    - unexpected value "Multiple matching segment overrides with distinct prioritiesGenerated combination5 evaluated"
+    - locator resolved to <tr>�</tr>
+    - unexpected value "Multiple matching segment overrides with distinct prioritiesGenerated combination6 evaluated"
+    - locator resolved to <tr>�</tr>
+    - unexpected value "Multiple matching segment overrides with distinct prioritiesGenerated combination8 evaluated"
+    - locator resolved to <tr>�</tr>
+    - unexpected value "Multiple matching segment overrides with distinct prioritiesGenerated combination9 evaluated"
+    - locator resolved to <tr>�</tr>
+    - unexpected value "Multiple matching segment overrides with distinct prioritiesGenerated combination10 evaluated"
+    - locator resolved to <tr>�</tr>
+    - unexpected value "Multiple matching segment overrides with distinct prioritiesGenerated combination11 evaluated"
+
+Aria snapshot:
+- row "Multiple matching segment overrides with distinct priorities Generated combination 11 evaluated":
+  - cell "Multiple matching segment overrides with distinct priorities"
+  - cell "Generated combination"
+  - cell "11 evaluated"

@@ -1,0 +1,15 @@
+ Container hydra-final-clean-workbench-1 Recreate 
+ Container hydra-final-clean-workbench-1 Recreated 
+ Container hydra-final-clean-workbench-1 Starting 
+ Container hydra-final-clean-workbench-1 Started 
+{"verdict": "SDK_ERROR", "versions": null, "snapshot": null}
+{"verdict": "SDK_ERROR", "versions": null, "snapshot": null}
+Sandbox provisioning with /app/hydra.py
+{"verdict": "PASS", "versions": {"python": "6.7.0", "node": "9.5.0"}, "snapshot": "9d772b3b0780e362bd86ceb372a6710cff50648ec45209d03c75bb893d00cb70"}
+{"default": "standard", "matched": "review", "matching_trait_verdict": "PASS"}
+{"matched":"review","versions":{"node":"9.5.0","python":"6.7.0"},"verdict":"PASS","default":"standard","snapshot":"a5d25c6bf1cbe81dc7a01eca674030816234a975ed38f72677edc21733d37912"}
+Generated fixture through clean workbench: DOCUMENTED_FIX, exit 0
+NAME                            IMAGE                                   COMMAND                  SERVICE     CREATED          STATUS                    PORTS
+hydra-final-clean-flagsmith-1   docker.io/flagsmith/flagsmith:2.294.0   "flagsmith migrate-a…"   flagsmith   10 minutes ago   Up 9 minutes (healthy)    127.0.0.1:18000->8000/tcp
+hydra-final-clean-postgres-1    postgres:15.5-alpine                    "docker-entrypoint.s…"   postgres    10 minutes ago   Up 10 minutes (healthy)   5432/tcp
+hydra-final-clean-workbench-1   hydra-final-clean-workbench             "python hydra.py ser…"   workbench   48 seconds ago   Up 47 seconds (healthy)   127.0.0.1:18765->18765/tcp

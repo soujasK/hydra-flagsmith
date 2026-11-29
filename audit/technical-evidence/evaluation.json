@@ -1,0 +1,118 @@
+{
+  "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+  "versions": {
+    "python": "6.7.0",
+    "node": "9.5.0"
+  },
+  "seed": 7,
+  "coverage": {
+    "requested": 12,
+    "generated": 29,
+    "distinct_valid": 12,
+    "duplicates": 17,
+    "rejected": 0,
+    "attempted": 12,
+    "evaluated": 12,
+    "evaluation_errors": 0,
+    "skipped": 0,
+    "attempt_limit": 144,
+    "state": "completed",
+    "reason": "requested_count_met"
+  },
+  "semantic_coverage": {
+    "scope": "Pinned sdk-spec local identity flags, matching and fallback segment scenarios.",
+    "catalog": [
+      {
+        "pattern": "single-segment-string-equality",
+        "description": "One segment and a string trait in an equality condition",
+        "evaluations": 0,
+        "basis": "known_spec_pattern"
+      },
+      {
+        "pattern": "single-segment-typed-boundary",
+        "description": "One segment and a missing, boolean or numeric trait",
+        "evaluations": 0,
+        "basis": "generated_combination"
+      },
+      {
+        "pattern": "multi-condition-rule",
+        "description": "Multiple conditions or operators in a segment rule",
+        "evaluations": 0,
+        "basis": "generated_combination"
+      },
+      {
+        "pattern": "competing-distinct-priorities",
+        "description": "Multiple matching segment overrides with distinct priorities",
+        "evaluations": 12,
+        "basis": "generated_combination"
+      }
+    ],
+    "combinations": [
+      {
+        "pattern": "competing-distinct-priorities",
+        "trait_types": [
+          "string"
+        ],
+        "operators": [
+          "EQUAL"
+        ],
+        "logical_depth": 2,
+        "segments": 2,
+        "matching_segments_inferred": 2,
+        "priorities": [
+          0,
+          1
+        ],
+        "override_type": "segment",
+        "multivariate": false,
+        "mode": "offline",
+        "evaluations": 12
+      }
+    ],
+    "unsupported": {
+      "identity_override_generation": "Identity overrides are covered by the curated upgrade fixture only.",
+      "multivariate_generation": "Multivariate generation is outside the standard-flag generator.",
+      "non_equality_generation": "The current generator only produces equality conditions.",
+      "remote_evaluation": "Campaigns use offline evaluation."
+    }
+  },
+  "controls": [
+    [
+      "Matched output",
+      "PASS",
+      "PASS"
+    ],
+    [
+      "Conflicting output and mismatched hash",
+      "INCOMPARABLE",
+      "INCOMPARABLE"
+    ],
+    [
+      "Stale or online-unverified state marker",
+      "INCOMPARABLE",
+      "INCOMPARABLE"
+    ],
+    [
+      "Missing target",
+      "INCOMPARABLE",
+      "INCOMPARABLE"
+    ],
+    [
+      "Injected case",
+      "INJECTED_FAULT",
+      "INJECTED_FAULT"
+    ],
+    [
+      "Pinned Node historical fixture",
+      "DOCUMENTED_FIX",
+      "DOCUMENTED_FIX"
+    ]
+  ],
+  "complexity": {
+    "unit": "canonical_json_bytes",
+    "original": 2141,
+    "final": 1389,
+    "attempt_limit": 32
+  },
+  "seconds_including_subprocesses": 71.47
+}

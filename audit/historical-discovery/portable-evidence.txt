@@ -1,0 +1,3 @@
+fixtures\node-generated-273.json: JSON and active sandbox key absent
+audit\historical-discovery\campaign.json: JSON and active sandbox key absent
+audit\screenshots\final-walkthrough\browser-export.json: JSON and active sandbox key absent

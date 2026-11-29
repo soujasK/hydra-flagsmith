@@ -1,0 +1,1 @@
+{'attempt_limit': 360, 'attempted': 12, 'distinct_valid': 12, 'duplicates': 17, 'evaluated': 12, 'evaluation_errors': 0, 'generated': 29, 'reason': 'finite_scenario_space_exhausted', 'rejected': 0, 'requested': 30, 'skipped': 0, 'state': 'generator_exhausted'}

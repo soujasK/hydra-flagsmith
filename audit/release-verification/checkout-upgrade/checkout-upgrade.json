@@ -1,0 +1,115 @@
+{
+  "attempts": {
+    "baseline": [
+      {
+        "mode": "offline",
+        "output": {
+          "enabled": true,
+          "found": true,
+          "value": "review",
+          "valuePresent": true,
+          "variant": null
+        },
+        "snapshot": "94faafde5c4b3bfa7e587a7895fb2532aec74db37e8bdedd78f5249f18599880",
+        "status": "EVALUATED",
+        "version": "8.1.1"
+      },
+      {
+        "mode": "offline",
+        "output": {
+          "enabled": true,
+          "found": true,
+          "value": "review",
+          "valuePresent": true,
+          "variant": null
+        },
+        "snapshot": "94faafde5c4b3bfa7e587a7895fb2532aec74db37e8bdedd78f5249f18599880",
+        "status": "EVALUATED",
+        "version": "8.1.1"
+      }
+    ],
+    "candidate": [
+      {
+        "mode": "offline",
+        "output": {
+          "enabled": true,
+          "found": true,
+          "value": "review",
+          "valuePresent": true,
+          "variant": null
+        },
+        "snapshot": "94faafde5c4b3bfa7e587a7895fb2532aec74db37e8bdedd78f5249f18599880",
+        "status": "EVALUATED",
+        "version": "9.5.0"
+      },
+      {
+        "mode": "offline",
+        "output": {
+          "enabled": true,
+          "found": true,
+          "value": "review",
+          "valuePresent": true,
+          "variant": null
+        },
+        "snapshot": "94faafde5c4b3bfa7e587a7895fb2532aec74db37e8bdedd78f5249f18599880",
+        "status": "EVALUATED",
+        "version": "9.5.0"
+      }
+    ]
+  },
+  "baseline": {
+    "mode": "offline",
+    "output": {
+      "enabled": true,
+      "found": true,
+      "value": "review",
+      "valuePresent": true,
+      "variant": null
+    },
+    "snapshot": "94faafde5c4b3bfa7e587a7895fb2532aec74db37e8bdedd78f5249f18599880",
+    "status": "EVALUATED",
+    "version": "8.1.1"
+  },
+  "baseline_contract": "PASS",
+  "baseline_slot": "8.1.1",
+  "candidate": {
+    "mode": "offline",
+    "output": {
+      "enabled": true,
+      "found": true,
+      "value": "review",
+      "valuePresent": true,
+      "variant": null
+    },
+    "snapshot": "94faafde5c4b3bfa7e587a7895fb2532aec74db37e8bdedd78f5249f18599880",
+    "status": "EVALUATED",
+    "version": "9.5.0"
+  },
+  "candidate_contract": "PASS",
+  "candidate_slot": "current",
+  "checkout": {
+    "basis": "Provisioned checkout flag and reviewer segment",
+    "capture_snapshot": "22db2ad4f70828a474b46999f6146ece335cda26f969d1607c5ebea3ef15c5f9",
+    "expected": {
+      "enabled": true,
+      "found": true,
+      "value": "review",
+      "valuePresent": true,
+      "variant": null
+    }
+  },
+  "classification": "UNCHANGED",
+  "exit_code": 0,
+  "mode": "offline",
+  "reason": "both_releases_satisfy_provisioned_checkout_contract",
+  "request": {
+    "feature": "checkout",
+    "identity": "synthetic-reviewer",
+    "traits": {
+      "plan": "reviewer"
+    }
+  },
+  "reviewed": null,
+  "scenario_hash": "38a28b08eca9d2a6894bcbe37c546c9d7cc79cf0e234ce883b23b1abbb7ae464",
+  "snapshot": "94faafde5c4b3bfa7e587a7895fb2532aec74db37e8bdedd78f5249f18599880"
+}

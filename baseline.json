@@ -1,0 +1,79 @@
+{
+  "api_key": "hydra_fixture",
+  "name": "Test Environment",
+  "project": {
+    "name": "Test project",
+    "organisation": {
+      "feature_analytics": false,
+      "name": "Test Org",
+      "id": 1,
+      "persist_trait_data": true,
+      "stop_serving_flags": false
+    },
+    "id": 1,
+    "hide_disabled_flags": false,
+    "segments": [
+      {
+        "id": 1,
+        "name": "Test segment",
+        "rules": [
+          {
+            "type": "ALL",
+            "rules": [
+              {
+                "type": "ALL",
+                "rules": [],
+                "conditions": [
+                  {
+                    "operator": "EQUAL",
+                    "value": "bar",
+                    "property_": "foo"
+                  }
+                ]
+              }
+            ],
+            "conditions": []
+          }
+        ],
+        "feature_states": [
+          {
+            "multivariate_feature_state_values": [],
+            "feature_state_value": "segment-value",
+            "django_id": 2,
+            "featurestate_uuid": "b17fe07f-b6e8-4056-8ded-234d84f6e5c8",
+            "feature": {
+              "name": "checkout",
+              "type": "STANDARD",
+              "id": 1
+            },
+            "segment_id": 1,
+            "enabled": true,
+            "feature_segment": {
+              "priority": 0
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "segment_overrides": [],
+  "id": 1,
+  "feature_states": [
+    {
+      "multivariate_feature_state_values": [],
+      "feature_state_value": "some-value",
+      "django_id": 1,
+      "featurestate_uuid": "799d42c3-e973-4d43-957a-35a2aea169c1",
+      "feature": {
+        "name": "checkout",
+        "type": "STANDARD",
+        "id": 1
+      },
+      "segment_id": null,
+      "enabled": true,
+      "feature_segment": null
+    }
+  ],
+  "updated_at": "2023-07-14T16:12:00.000000Z",
+  "identity_overrides": []
+}

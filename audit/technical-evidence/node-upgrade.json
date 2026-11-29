@@ -1,0 +1,92 @@
+{
+  "scenario_hash": "f0fe65da4a37274d58777cb5003075ae9bfa9f0442cca5126de98a3dd4f229cb",
+  "snapshot": "3e62aba5fb1c8857a0b41f546ad0014683a719e130c8f147c05ff1f32b9585b8",
+  "mode": "offline",
+  "request": {
+    "feature": "mv_feature",
+    "identity": "overridden-mv-identifier",
+    "traits": {}
+  },
+  "reviewed": {
+    "enabled": true,
+    "allowed_values": [
+      "variant_1",
+      "variant_2",
+      "variant_3"
+    ],
+    "basis": "https://github.com/Flagsmith/flagsmith-nodejs-client/pull/279"
+  },
+  "baseline_slot": "8.1.0",
+  "candidate_slot": "8.1.1",
+  "baseline": {
+    "version": "8.1.0",
+    "snapshot": "3e62aba5fb1c8857a0b41f546ad0014683a719e130c8f147c05ff1f32b9585b8",
+    "mode": "offline",
+    "status": "EXECUTION_FAILURE",
+    "reason": "BIGINT_SERIALIZATION"
+  },
+  "candidate": {
+    "version": "8.1.1",
+    "snapshot": "3e62aba5fb1c8857a0b41f546ad0014683a719e130c8f147c05ff1f32b9585b8",
+    "mode": "offline",
+    "status": "EVALUATED",
+    "output": {
+      "found": true,
+      "enabled": true,
+      "valuePresent": true,
+      "value": "variant_1",
+      "variant": null
+    }
+  },
+  "attempts": {
+    "baseline": [
+      {
+        "version": "8.1.0",
+        "snapshot": "3e62aba5fb1c8857a0b41f546ad0014683a719e130c8f147c05ff1f32b9585b8",
+        "mode": "offline",
+        "status": "EXECUTION_FAILURE",
+        "reason": "BIGINT_SERIALIZATION"
+      },
+      {
+        "version": "8.1.0",
+        "snapshot": "3e62aba5fb1c8857a0b41f546ad0014683a719e130c8f147c05ff1f32b9585b8",
+        "mode": "offline",
+        "status": "EXECUTION_FAILURE",
+        "reason": "BIGINT_SERIALIZATION"
+      }
+    ],
+    "candidate": [
+      {
+        "version": "8.1.1",
+        "snapshot": "3e62aba5fb1c8857a0b41f546ad0014683a719e130c8f147c05ff1f32b9585b8",
+        "mode": "offline",
+        "status": "EVALUATED",
+        "output": {
+          "found": true,
+          "enabled": true,
+          "valuePresent": true,
+          "value": "variant_1",
+          "variant": null
+        }
+      },
+      {
+        "version": "8.1.1",
+        "snapshot": "3e62aba5fb1c8857a0b41f546ad0014683a719e130c8f147c05ff1f32b9585b8",
+        "mode": "offline",
+        "status": "EVALUATED",
+        "output": {
+          "found": true,
+          "enabled": true,
+          "valuePresent": true,
+          "value": "variant_1",
+          "variant": null
+        }
+      }
+    ]
+  },
+  "candidate_contract": "PASS",
+  "historical_issue": "https://github.com/Flagsmith/flagsmith-nodejs-client/issues/273",
+  "classification": "DOCUMENTED_FIX",
+  "reason": "repeatable_historical_error_and_passing_candidate_contract",
+  "exit_code": 0
+}

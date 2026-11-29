@@ -1,0 +1,148 @@
+{
+  "complete": true,
+  "evaluated": 4,
+  "evaluations": [
+    {
+      "label": "Missing plan",
+      "report": {
+        "observation": {
+          "mode": "offline",
+          "node": {
+            "enabled": true,
+            "found": true,
+            "value": "standard",
+            "valuePresent": true,
+            "variant": null
+          },
+          "node_snapshot": "22db2ad4f70828a474b46999f6146ece335cda26f969d1607c5ebea3ef15c5f9",
+          "python": {
+            "enabled": true,
+            "found": true,
+            "value": "standard",
+            "valuePresent": true,
+            "variant": null
+          },
+          "python_snapshot": "22db2ad4f70828a474b46999f6146ece335cda26f969d1607c5ebea3ef15c5f9"
+        },
+        "relations": {},
+        "signature": "5a19b1e681448c146e6a39757fbb54077c2d6a004d27f20a787230c48dde4f38",
+        "underlying": "PASS",
+        "verdict": "PASS",
+        "versions": {
+          "node": "9.5.0",
+          "python": "6.7.0"
+        }
+      },
+      "traits": {}
+    },
+    {
+      "label": "Matching plan",
+      "report": {
+        "observation": {
+          "mode": "offline",
+          "node": {
+            "enabled": true,
+            "found": true,
+            "value": "review",
+            "valuePresent": true,
+            "variant": null
+          },
+          "node_snapshot": "22db2ad4f70828a474b46999f6146ece335cda26f969d1607c5ebea3ef15c5f9",
+          "python": {
+            "enabled": true,
+            "found": true,
+            "value": "review",
+            "valuePresent": true,
+            "variant": null
+          },
+          "python_snapshot": "22db2ad4f70828a474b46999f6146ece335cda26f969d1607c5ebea3ef15c5f9"
+        },
+        "relations": {},
+        "signature": "eaebcd2148e6f99e9006ab16ca9dbbc68c631dad2392a78ecc311e4cb6cd5587",
+        "underlying": "PASS",
+        "verdict": "PASS",
+        "versions": {
+          "node": "9.5.0",
+          "python": "6.7.0"
+        }
+      },
+      "traits": {
+        "plan": "reviewer"
+      }
+    },
+    {
+      "label": "Empty plan",
+      "report": {
+        "observation": {
+          "mode": "offline",
+          "node": {
+            "enabled": true,
+            "found": true,
+            "value": "standard",
+            "valuePresent": true,
+            "variant": null
+          },
+          "node_snapshot": "22db2ad4f70828a474b46999f6146ece335cda26f969d1607c5ebea3ef15c5f9",
+          "python": {
+            "enabled": true,
+            "found": true,
+            "value": "standard",
+            "valuePresent": true,
+            "variant": null
+          },
+          "python_snapshot": "22db2ad4f70828a474b46999f6146ece335cda26f969d1607c5ebea3ef15c5f9"
+        },
+        "relations": {},
+        "signature": "5a19b1e681448c146e6a39757fbb54077c2d6a004d27f20a787230c48dde4f38",
+        "underlying": "PASS",
+        "verdict": "PASS",
+        "versions": {
+          "node": "9.5.0",
+          "python": "6.7.0"
+        }
+      },
+      "traits": {
+        "plan": ""
+      }
+    },
+    {
+      "label": "Different plan",
+      "report": {
+        "observation": {
+          "mode": "offline",
+          "node": {
+            "enabled": true,
+            "found": true,
+            "value": "standard",
+            "valuePresent": true,
+            "variant": null
+          },
+          "node_snapshot": "22db2ad4f70828a474b46999f6146ece335cda26f969d1607c5ebea3ef15c5f9",
+          "python": {
+            "enabled": true,
+            "found": true,
+            "value": "standard",
+            "valuePresent": true,
+            "variant": null
+          },
+          "python_snapshot": "22db2ad4f70828a474b46999f6146ece335cda26f969d1607c5ebea3ef15c5f9"
+        },
+        "relations": {},
+        "signature": "5a19b1e681448c146e6a39757fbb54077c2d6a004d27f20a787230c48dde4f38",
+        "underlying": "PASS",
+        "verdict": "PASS",
+        "versions": {
+          "node": "9.5.0",
+          "python": "6.7.0"
+        }
+      },
+      "traits": {
+        "plan": "review"
+      }
+    }
+  ],
+  "mode": "offline",
+  "requested": 4,
+  "snapshot": "22db2ad4f70828a474b46999f6146ece335cda26f969d1607c5ebea3ef15c5f9",
+  "source": "private frozen Flagsmith snapshot"
+}

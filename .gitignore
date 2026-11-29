@@ -1,0 +1,8 @@
+node_modules/
+__pycache__/
+.venv/
+*.sqlite*
+.env
+.env.*
+!.env.example
+.hydra-local/

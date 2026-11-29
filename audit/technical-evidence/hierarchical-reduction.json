@@ -1,0 +1,1239 @@
+{
+  "fixture_schema": 1,
+  "scenario": {
+    "schema": 1,
+    "generator": 1,
+    "seed": 7,
+    "index": 0,
+    "family": "segment-precedence",
+    "origin": "generated-synthetic",
+    "fixture_base": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+    "feature": "checkout",
+    "identity": "synthetic-reviewer",
+    "traits": {
+      "foo": "bar"
+    },
+    "document": {
+      "api_key": "hydra_fixture",
+      "name": "Test Environment",
+      "project": {
+        "name": "Test project",
+        "organisation": {
+          "feature_analytics": false,
+          "name": "Test Org",
+          "id": 1,
+          "persist_trait_data": true,
+          "stop_serving_flags": false
+        },
+        "id": 1,
+        "hide_disabled_flags": false,
+        "segments": [
+          {
+            "id": 1,
+            "name": "Test segment",
+            "rules": [
+              {
+                "type": "ALL",
+                "rules": [
+                  {
+                    "type": "ALL",
+                    "rules": [],
+                    "conditions": [
+                      {
+                        "operator": "EQUAL",
+                        "value": "bar",
+                        "property_": "foo"
+                      }
+                    ]
+                  }
+                ],
+                "conditions": []
+              }
+            ],
+            "feature_states": [
+              {
+                "multivariate_feature_state_values": [],
+                "feature_state_value": "segment-value",
+                "django_id": 2,
+                "featurestate_uuid": "b17fe07f-b6e8-4056-8ded-234d84f6e5c8",
+                "feature": {
+                  "name": "checkout",
+                  "type": "STANDARD",
+                  "id": 1
+                },
+                "segment_id": 1,
+                "enabled": true,
+                "feature_segment": {
+                  "priority": 0
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "segment_overrides": [],
+      "id": 1,
+      "feature_states": [
+        {
+          "multivariate_feature_state_values": [],
+          "feature_state_value": "some-value",
+          "django_id": 1,
+          "featurestate_uuid": "799d42c3-e973-4d43-957a-35a2aea169c1",
+          "feature": {
+            "name": "checkout",
+            "type": "STANDARD",
+            "id": 1
+          },
+          "segment_id": null,
+          "enabled": true,
+          "feature_segment": null
+        }
+      ],
+      "updated_at": "2023-07-14T16:12:00.000000Z",
+      "identity_overrides": []
+    },
+    "injected": true
+  },
+  "scenario_hash": "ee5d157bad4a7614a395b358fca6d038f1f07e15a9121bba01b2455e677dfe9c",
+  "report": {
+    "verdict": "INJECTED_FAULT",
+    "underlying": "PASS",
+    "observation": {
+      "python": {
+        "found": true,
+        "enabled": true,
+        "valuePresent": true,
+        "value": "segment-value",
+        "variant": null
+      },
+      "node": {
+        "found": true,
+        "enabled": false,
+        "valuePresent": true,
+        "value": "segment-value",
+        "variant": null
+      },
+      "python_snapshot": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+      "node_snapshot": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+      "mode": "offline",
+      "node_before_injection": {
+        "found": true,
+        "enabled": true,
+        "valuePresent": true,
+        "value": "segment-value",
+        "variant": null
+      }
+    },
+    "relations": {
+      "irrelevant-trait": {
+        "verdict": "PASS",
+        "affected": [],
+        "observation": {
+          "python": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "node": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "python_snapshot": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+          "node_snapshot": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+          "mode": "offline"
+        }
+      },
+      "unrelated-flag": {
+        "verdict": "PASS",
+        "affected": [],
+        "observation": {
+          "python": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "node": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "python_snapshot": "1dadcfcd6aad165137c212627890243d3807d2c589cb42aeb012c626f96ed02f",
+          "node_snapshot": "1dadcfcd6aad165137c212627890243d3807d2c589cb42aeb012c626f96ed02f",
+          "mode": "offline"
+        }
+      }
+    },
+    "signature": "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7",
+    "versions": {
+      "python": "6.7.0",
+      "node": "9.5.0"
+    },
+    "repeats": [
+      "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7",
+      "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7",
+      "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7"
+    ],
+    "notice": "INJECTED FAULT \u00e2\u20ac\u201d NOT AN UPSTREAM FLAGSMITH BUG"
+  },
+  "contract": "REVIEW_REQUIRED",
+  "manifest": {
+    "platform": "Linux",
+    "python_runtime": "3.12.16",
+    "sdk_versions": {
+      "python": "6.7.0",
+      "node": "9.5.0"
+    },
+    "snapshot": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+    "replay_command": "python hydra.py replay PATH",
+    "limitations": [
+      "Offline evaluation only",
+      "Synthetic data",
+      "An SDK difference alone does not establish expected behavior"
+    ]
+  },
+  "notice": "INJECTED FAULT \u00e2\u20ac\u201d NOT AN UPSTREAM FLAGSMITH BUG",
+  "reduction_history": [
+    {
+      "edit": "remove trait foo",
+      "change": {
+        "path": [
+          "traits",
+          "foo"
+        ],
+        "before": "bar",
+        "removed": true
+      },
+      "accepted": false,
+      "preserved_signature": false,
+      "candidate_hash": "b15f233c5ab5417795ac592c126b4025b84fdeba3b9a700711c7bc69844ac099",
+      "before_bytes": 2141,
+      "after_bytes": 2129,
+      "result": {
+        "verdict": "INJECTED_FAULT",
+        "underlying": "PASS",
+        "observation": {
+          "python": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "some-value",
+            "variant": null
+          },
+          "node": {
+            "found": true,
+            "enabled": false,
+            "valuePresent": true,
+            "value": "some-value",
+            "variant": null
+          },
+          "python_snapshot": "61c7d8ac3ac79e866b1558f5cfc31310b65889bfd7701dc72d3817bfb8a25268",
+          "node_snapshot": "61c7d8ac3ac79e866b1558f5cfc31310b65889bfd7701dc72d3817bfb8a25268",
+          "mode": "offline",
+          "node_before_injection": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "some-value",
+            "variant": null
+          }
+        },
+        "relations": {
+          "irrelevant-trait": {
+            "verdict": "PASS",
+            "affected": [],
+            "observation": {
+              "python": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "some-value",
+                "variant": null
+              },
+              "node": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "some-value",
+                "variant": null
+              },
+              "python_snapshot": "61c7d8ac3ac79e866b1558f5cfc31310b65889bfd7701dc72d3817bfb8a25268",
+              "node_snapshot": "61c7d8ac3ac79e866b1558f5cfc31310b65889bfd7701dc72d3817bfb8a25268",
+              "mode": "offline"
+            }
+          },
+          "segment-order-with-unique-priorities": {
+            "verdict": "PASS",
+            "affected": [],
+            "observation": {
+              "python": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "some-value",
+                "variant": null
+              },
+              "node": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "some-value",
+                "variant": null
+              },
+              "python_snapshot": "c3e20c1cf09f2e6978e488e3a07e1d45f7ca004668489101b556e429a43d48a8",
+              "node_snapshot": "c3e20c1cf09f2e6978e488e3a07e1d45f7ca004668489101b556e429a43d48a8",
+              "mode": "offline"
+            }
+          }
+        },
+        "signature": "7d56bf15461361a95c726b09d44145e45fd9a4e5ae46e0137a9af628c54ef82f",
+        "versions": {
+          "python": "6.7.0",
+          "node": "9.5.0"
+        },
+        "repeats": [
+          "7d56bf15461361a95c726b09d44145e45fd9a4e5ae46e0137a9af628c54ef82f",
+          "7d56bf15461361a95c726b09d44145e45fd9a4e5ae46e0137a9af628c54ef82f",
+          "7d56bf15461361a95c726b09d44145e45fd9a4e5ae46e0137a9af628c54ef82f"
+        ],
+        "notice": "INJECTED FAULT \u00e2\u20ac\u201d NOT AN UPSTREAM FLAGSMITH BUG"
+      }
+    },
+    {
+      "edit": "remove trait noise",
+      "change": {
+        "path": [
+          "traits",
+          "noise"
+        ],
+        "before": 414002,
+        "removed": true
+      },
+      "accepted": true,
+      "preserved_signature": true,
+      "candidate_hash": "1720177a6666a9118c20e786672e7d40b4bce193533711318f6de349654ba36f",
+      "before_bytes": 2141,
+      "after_bytes": 2126,
+      "result": {
+        "verdict": "INJECTED_FAULT",
+        "underlying": "PASS",
+        "observation": {
+          "python": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "node": {
+            "found": true,
+            "enabled": false,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "python_snapshot": "61c7d8ac3ac79e866b1558f5cfc31310b65889bfd7701dc72d3817bfb8a25268",
+          "node_snapshot": "61c7d8ac3ac79e866b1558f5cfc31310b65889bfd7701dc72d3817bfb8a25268",
+          "mode": "offline",
+          "node_before_injection": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          }
+        },
+        "relations": {
+          "irrelevant-trait": {
+            "verdict": "PASS",
+            "affected": [],
+            "observation": {
+              "python": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "segment-value",
+                "variant": null
+              },
+              "node": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "segment-value",
+                "variant": null
+              },
+              "python_snapshot": "61c7d8ac3ac79e866b1558f5cfc31310b65889bfd7701dc72d3817bfb8a25268",
+              "node_snapshot": "61c7d8ac3ac79e866b1558f5cfc31310b65889bfd7701dc72d3817bfb8a25268",
+              "mode": "offline"
+            }
+          },
+          "segment-order-with-unique-priorities": {
+            "verdict": "PASS",
+            "affected": [],
+            "observation": {
+              "python": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "segment-value",
+                "variant": null
+              },
+              "node": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "segment-value",
+                "variant": null
+              },
+              "python_snapshot": "c3e20c1cf09f2e6978e488e3a07e1d45f7ca004668489101b556e429a43d48a8",
+              "node_snapshot": "c3e20c1cf09f2e6978e488e3a07e1d45f7ca004668489101b556e429a43d48a8",
+              "mode": "offline"
+            }
+          }
+        },
+        "signature": "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7",
+        "versions": {
+          "python": "6.7.0",
+          "node": "9.5.0"
+        },
+        "repeats": [
+          "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7",
+          "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7",
+          "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7"
+        ],
+        "notice": "INJECTED FAULT \u00e2\u20ac\u201d NOT AN UPSTREAM FLAGSMITH BUG"
+      }
+    },
+    {
+      "edit": "remove unrelated flag hydra_unrelated",
+      "change": {
+        "path": [
+          "document",
+          "feature_states",
+          1
+        ],
+        "before": {
+          "multivariate_feature_state_values": [],
+          "feature_state_value": "some-value",
+          "django_id": 991,
+          "featurestate_uuid": "14dbc9b6-a6ce-4318-b641-b6827dc38ec3",
+          "feature": {
+            "id": 991,
+            "name": "hydra_unrelated",
+            "type": "STANDARD"
+          },
+          "segment_id": null,
+          "enabled": true,
+          "feature_segment": null
+        },
+        "removed": true
+      },
+      "accepted": true,
+      "preserved_signature": true,
+      "candidate_hash": "c80d4e0e6258468e46f8ead6c9a002f48e5980881f65e31070b90682ec5b02c8",
+      "before_bytes": 2126,
+      "after_bytes": 1855,
+      "result": {
+        "verdict": "INJECTED_FAULT",
+        "underlying": "PASS",
+        "observation": {
+          "python": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "node": {
+            "found": true,
+            "enabled": false,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "python_snapshot": "4066a35e7154f87c52bad78d94a39f3505f7d0578885a987494222cebb3d4d1d",
+          "node_snapshot": "4066a35e7154f87c52bad78d94a39f3505f7d0578885a987494222cebb3d4d1d",
+          "mode": "offline",
+          "node_before_injection": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          }
+        },
+        "relations": {
+          "irrelevant-trait": {
+            "verdict": "PASS",
+            "affected": [],
+            "observation": {
+              "python": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "segment-value",
+                "variant": null
+              },
+              "node": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "segment-value",
+                "variant": null
+              },
+              "python_snapshot": "4066a35e7154f87c52bad78d94a39f3505f7d0578885a987494222cebb3d4d1d",
+              "node_snapshot": "4066a35e7154f87c52bad78d94a39f3505f7d0578885a987494222cebb3d4d1d",
+              "mode": "offline"
+            }
+          },
+          "segment-order-with-unique-priorities": {
+            "verdict": "PASS",
+            "affected": [],
+            "observation": {
+              "python": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "segment-value",
+                "variant": null
+              },
+              "node": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "segment-value",
+                "variant": null
+              },
+              "python_snapshot": "3a1cd85c6682cb0aab052e16c13123f4fd21c9f2b4262463e4b6b227d29cd7d6",
+              "node_snapshot": "3a1cd85c6682cb0aab052e16c13123f4fd21c9f2b4262463e4b6b227d29cd7d6",
+              "mode": "offline"
+            }
+          },
+          "unrelated-flag": {
+            "verdict": "PASS",
+            "affected": [],
+            "observation": {
+              "python": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "segment-value",
+                "variant": null
+              },
+              "node": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "segment-value",
+                "variant": null
+              },
+              "python_snapshot": "61c7d8ac3ac79e866b1558f5cfc31310b65889bfd7701dc72d3817bfb8a25268",
+              "node_snapshot": "61c7d8ac3ac79e866b1558f5cfc31310b65889bfd7701dc72d3817bfb8a25268",
+              "mode": "offline"
+            }
+          }
+        },
+        "signature": "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7",
+        "versions": {
+          "python": "6.7.0",
+          "node": "9.5.0"
+        },
+        "repeats": [
+          "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7",
+          "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7",
+          "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7"
+        ],
+        "notice": "INJECTED FAULT \u00e2\u20ac\u201d NOT AN UPSTREAM FLAGSMITH BUG"
+      }
+    },
+    {
+      "edit": "remove segment Test segment",
+      "change": {
+        "path": [
+          "document",
+          "project",
+          "segments",
+          1
+        ],
+        "before": {
+          "id": 1,
+          "name": "Test segment",
+          "rules": [
+            {
+              "type": "ALL",
+              "rules": [
+                {
+                  "type": "ALL",
+                  "rules": [],
+                  "conditions": [
+                    {
+                      "operator": "EQUAL",
+                      "value": "bar",
+                      "property_": "foo"
+                    }
+                  ]
+                }
+              ],
+              "conditions": []
+            }
+          ],
+          "feature_states": [
+            {
+              "multivariate_feature_state_values": [],
+              "feature_state_value": "segment-value",
+              "django_id": 2,
+              "featurestate_uuid": "b17fe07f-b6e8-4056-8ded-234d84f6e5c8",
+              "feature": {
+                "name": "checkout",
+                "type": "STANDARD",
+                "id": 1
+              },
+              "segment_id": 1,
+              "enabled": true,
+              "feature_segment": {
+                "priority": 0
+              }
+            }
+          ]
+        },
+        "removed": true
+      },
+      "accepted": false,
+      "preserved_signature": false,
+      "candidate_hash": "76f2ec56a8da561498d8e6e4ce2638544e64dbaf4ac165008b7fc2f932b48d6f",
+      "before_bytes": 1855,
+      "after_bytes": 1390,
+      "result": {
+        "verdict": "INJECTED_FAULT",
+        "underlying": "PASS",
+        "observation": {
+          "python": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "competing",
+            "variant": null
+          },
+          "node": {
+            "found": true,
+            "enabled": false,
+            "valuePresent": true,
+            "value": "competing",
+            "variant": null
+          },
+          "python_snapshot": "db5bcd6e47694e223bac54b41b887359c0931029197fdbdc9db65a365c4a636c",
+          "node_snapshot": "db5bcd6e47694e223bac54b41b887359c0931029197fdbdc9db65a365c4a636c",
+          "mode": "offline",
+          "node_before_injection": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "competing",
+            "variant": null
+          }
+        },
+        "relations": {
+          "irrelevant-trait": {
+            "verdict": "PASS",
+            "affected": [],
+            "observation": {
+              "python": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "competing",
+                "variant": null
+              },
+              "node": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "competing",
+                "variant": null
+              },
+              "python_snapshot": "db5bcd6e47694e223bac54b41b887359c0931029197fdbdc9db65a365c4a636c",
+              "node_snapshot": "db5bcd6e47694e223bac54b41b887359c0931029197fdbdc9db65a365c4a636c",
+              "mode": "offline"
+            }
+          },
+          "unrelated-flag": {
+            "verdict": "PASS",
+            "affected": [],
+            "observation": {
+              "python": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "competing",
+                "variant": null
+              },
+              "node": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "competing",
+                "variant": null
+              },
+              "python_snapshot": "0ef117527f3afb5cde2b8afd061220b574c35b5528dbc88ad42559365ea1d9b2",
+              "node_snapshot": "0ef117527f3afb5cde2b8afd061220b574c35b5528dbc88ad42559365ea1d9b2",
+              "mode": "offline"
+            }
+          }
+        },
+        "signature": "ca15bd1628d0534d744452592d633030fe086bb356fd558453098bb4374b417a",
+        "versions": {
+          "python": "6.7.0",
+          "node": "9.5.0"
+        },
+        "repeats": [
+          "ca15bd1628d0534d744452592d633030fe086bb356fd558453098bb4374b417a",
+          "ca15bd1628d0534d744452592d633030fe086bb356fd558453098bb4374b417a",
+          "ca15bd1628d0534d744452592d633030fe086bb356fd558453098bb4374b417a"
+        ],
+        "notice": "INJECTED FAULT \u00e2\u20ac\u201d NOT AN UPSTREAM FLAGSMITH BUG"
+      }
+    },
+    {
+      "edit": "remove segment Competing segment",
+      "change": {
+        "path": [
+          "document",
+          "project",
+          "segments",
+          0
+        ],
+        "before": {
+          "id": 2,
+          "name": "Competing segment",
+          "rules": [
+            {
+              "type": "ALL",
+              "rules": [
+                {
+                  "type": "ALL",
+                  "rules": [],
+                  "conditions": [
+                    {
+                      "operator": "EQUAL",
+                      "value": "bar",
+                      "property_": "foo"
+                    }
+                  ]
+                }
+              ],
+              "conditions": []
+            }
+          ],
+          "feature_states": [
+            {
+              "multivariate_feature_state_values": [],
+              "feature_state_value": "competing",
+              "django_id": 3,
+              "featurestate_uuid": "5ad4b0f4-8cc1-44f3-97ff-a06ca20e308b",
+              "feature": {
+                "name": "checkout",
+                "type": "STANDARD",
+                "id": 1
+              },
+              "segment_id": 2,
+              "enabled": true,
+              "feature_segment": {
+                "priority": 1
+              }
+            }
+          ]
+        },
+        "removed": true
+      },
+      "accepted": true,
+      "preserved_signature": true,
+      "candidate_hash": "ee5d157bad4a7614a395b358fca6d038f1f07e15a9121bba01b2455e677dfe9c",
+      "before_bytes": 1855,
+      "after_bytes": 1389,
+      "result": {
+        "verdict": "INJECTED_FAULT",
+        "underlying": "PASS",
+        "observation": {
+          "python": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "node": {
+            "found": true,
+            "enabled": false,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "python_snapshot": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+          "node_snapshot": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+          "mode": "offline",
+          "node_before_injection": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          }
+        },
+        "relations": {
+          "irrelevant-trait": {
+            "verdict": "PASS",
+            "affected": [],
+            "observation": {
+              "python": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "segment-value",
+                "variant": null
+              },
+              "node": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "segment-value",
+                "variant": null
+              },
+              "python_snapshot": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+              "node_snapshot": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+              "mode": "offline"
+            }
+          },
+          "unrelated-flag": {
+            "verdict": "PASS",
+            "affected": [],
+            "observation": {
+              "python": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "segment-value",
+                "variant": null
+              },
+              "node": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "segment-value",
+                "variant": null
+              },
+              "python_snapshot": "1dadcfcd6aad165137c212627890243d3807d2c589cb42aeb012c626f96ed02f",
+              "node_snapshot": "1dadcfcd6aad165137c212627890243d3807d2c589cb42aeb012c626f96ed02f",
+              "mode": "offline"
+            }
+          }
+        },
+        "signature": "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7",
+        "versions": {
+          "python": "6.7.0",
+          "node": "9.5.0"
+        },
+        "repeats": [
+          "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7",
+          "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7",
+          "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7"
+        ],
+        "notice": "INJECTED FAULT \u00e2\u20ac\u201d NOT AN UPSTREAM FLAGSMITH BUG"
+      }
+    },
+    {
+      "edit": "remove all synthetic segments",
+      "change": {
+        "path": [
+          "document",
+          "project",
+          "segments"
+        ],
+        "before": [
+          {
+            "id": 1,
+            "name": "Test segment",
+            "rules": [
+              {
+                "type": "ALL",
+                "rules": [
+                  {
+                    "type": "ALL",
+                    "rules": [],
+                    "conditions": [
+                      {
+                        "operator": "EQUAL",
+                        "value": "bar",
+                        "property_": "foo"
+                      }
+                    ]
+                  }
+                ],
+                "conditions": []
+              }
+            ],
+            "feature_states": [
+              {
+                "multivariate_feature_state_values": [],
+                "feature_state_value": "segment-value",
+                "django_id": 2,
+                "featurestate_uuid": "b17fe07f-b6e8-4056-8ded-234d84f6e5c8",
+                "feature": {
+                  "name": "checkout",
+                  "type": "STANDARD",
+                  "id": 1
+                },
+                "segment_id": 1,
+                "enabled": true,
+                "feature_segment": {
+                  "priority": 0
+                }
+              }
+            ]
+          }
+        ],
+        "after": []
+      },
+      "accepted": false,
+      "preserved_signature": false,
+      "candidate_hash": "23334deda958bedbf61eccb0f66fe5323f6ef24415dcad2e2f536280350e0473",
+      "before_bytes": 1389,
+      "after_bytes": 925,
+      "result": {
+        "verdict": "INJECTED_FAULT",
+        "underlying": "PASS",
+        "observation": {
+          "python": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "some-value",
+            "variant": null
+          },
+          "node": {
+            "found": true,
+            "enabled": false,
+            "valuePresent": true,
+            "value": "some-value",
+            "variant": null
+          },
+          "python_snapshot": "b96853564312c6c1664145b477868c945e633004cffde8a63f7c2cea9664df0f",
+          "node_snapshot": "b96853564312c6c1664145b477868c945e633004cffde8a63f7c2cea9664df0f",
+          "mode": "offline",
+          "node_before_injection": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "some-value",
+            "variant": null
+          }
+        },
+        "relations": {
+          "irrelevant-trait": {
+            "verdict": "PASS",
+            "affected": [],
+            "observation": {
+              "python": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "some-value",
+                "variant": null
+              },
+              "node": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "some-value",
+                "variant": null
+              },
+              "python_snapshot": "b96853564312c6c1664145b477868c945e633004cffde8a63f7c2cea9664df0f",
+              "node_snapshot": "b96853564312c6c1664145b477868c945e633004cffde8a63f7c2cea9664df0f",
+              "mode": "offline"
+            }
+          },
+          "unrelated-flag": {
+            "verdict": "PASS",
+            "affected": [],
+            "observation": {
+              "python": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "some-value",
+                "variant": null
+              },
+              "node": {
+                "found": true,
+                "enabled": true,
+                "valuePresent": true,
+                "value": "some-value",
+                "variant": null
+              },
+              "python_snapshot": "085d4b94a24cf8134e2fc7c2952b7b8eccd7c27e9b6fe1de6d60e61ed5ffb7b8",
+              "node_snapshot": "085d4b94a24cf8134e2fc7c2952b7b8eccd7c27e9b6fe1de6d60e61ed5ffb7b8",
+              "mode": "offline"
+            }
+          }
+        },
+        "signature": "7d56bf15461361a95c726b09d44145e45fd9a4e5ae46e0137a9af628c54ef82f",
+        "versions": {
+          "python": "6.7.0",
+          "node": "9.5.0"
+        },
+        "repeats": [
+          "7d56bf15461361a95c726b09d44145e45fd9a4e5ae46e0137a9af628c54ef82f",
+          "7d56bf15461361a95c726b09d44145e45fd9a4e5ae46e0137a9af628c54ef82f",
+          "7d56bf15461361a95c726b09d44145e45fd9a4e5ae46e0137a9af628c54ef82f"
+        ],
+        "notice": "INJECTED FAULT \u00e2\u20ac\u201d NOT AN UPSTREAM FLAGSMITH BUG"
+      }
+    }
+  ],
+  "original_scenario": {
+    "schema": 1,
+    "generator": 1,
+    "seed": 7,
+    "index": 0,
+    "family": "segment-precedence",
+    "origin": "generated-synthetic",
+    "fixture_base": "eb8fb7aee8580a69837745c8e0361c1c2cf8ee7ef8d1b69612bac6b3ab4ce202",
+    "feature": "checkout",
+    "identity": "synthetic-reviewer",
+    "traits": {
+      "noise": 414002,
+      "foo": "bar"
+    },
+    "document": {
+      "api_key": "hydra_fixture",
+      "name": "Test Environment",
+      "project": {
+        "name": "Test project",
+        "organisation": {
+          "feature_analytics": false,
+          "name": "Test Org",
+          "id": 1,
+          "persist_trait_data": true,
+          "stop_serving_flags": false
+        },
+        "id": 1,
+        "hide_disabled_flags": false,
+        "segments": [
+          {
+            "id": 2,
+            "name": "Competing segment",
+            "rules": [
+              {
+                "type": "ALL",
+                "rules": [
+                  {
+                    "type": "ALL",
+                    "rules": [],
+                    "conditions": [
+                      {
+                        "operator": "EQUAL",
+                        "value": "bar",
+                        "property_": "foo"
+                      }
+                    ]
+                  }
+                ],
+                "conditions": []
+              }
+            ],
+            "feature_states": [
+              {
+                "multivariate_feature_state_values": [],
+                "feature_state_value": "competing",
+                "django_id": 3,
+                "featurestate_uuid": "5ad4b0f4-8cc1-44f3-97ff-a06ca20e308b",
+                "feature": {
+                  "name": "checkout",
+                  "type": "STANDARD",
+                  "id": 1
+                },
+                "segment_id": 2,
+                "enabled": true,
+                "feature_segment": {
+                  "priority": 1
+                }
+              }
+            ]
+          },
+          {
+            "id": 1,
+            "name": "Test segment",
+            "rules": [
+              {
+                "type": "ALL",
+                "rules": [
+                  {
+                    "type": "ALL",
+                    "rules": [],
+                    "conditions": [
+                      {
+                        "operator": "EQUAL",
+                        "value": "bar",
+                        "property_": "foo"
+                      }
+                    ]
+                  }
+                ],
+                "conditions": []
+              }
+            ],
+            "feature_states": [
+              {
+                "multivariate_feature_state_values": [],
+                "feature_state_value": "segment-value",
+                "django_id": 2,
+                "featurestate_uuid": "b17fe07f-b6e8-4056-8ded-234d84f6e5c8",
+                "feature": {
+                  "name": "checkout",
+                  "type": "STANDARD",
+                  "id": 1
+                },
+                "segment_id": 1,
+                "enabled": true,
+                "feature_segment": {
+                  "priority": 0
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "segment_overrides": [],
+      "id": 1,
+      "feature_states": [
+        {
+          "multivariate_feature_state_values": [],
+          "feature_state_value": "some-value",
+          "django_id": 1,
+          "featurestate_uuid": "799d42c3-e973-4d43-957a-35a2aea169c1",
+          "feature": {
+            "name": "checkout",
+            "type": "STANDARD",
+            "id": 1
+          },
+          "segment_id": null,
+          "enabled": true,
+          "feature_segment": null
+        },
+        {
+          "multivariate_feature_state_values": [],
+          "feature_state_value": "some-value",
+          "django_id": 991,
+          "featurestate_uuid": "14dbc9b6-a6ce-4318-b641-b6827dc38ec3",
+          "feature": {
+            "id": 991,
+            "name": "hydra_unrelated",
+            "type": "STANDARD"
+          },
+          "segment_id": null,
+          "enabled": true,
+          "feature_segment": null
+        }
+      ],
+      "updated_at": "2023-07-14T16:12:00.000000Z",
+      "identity_overrides": []
+    },
+    "injected": true
+  },
+  "original_report": {
+    "verdict": "INJECTED_FAULT",
+    "underlying": "PASS",
+    "observation": {
+      "python": {
+        "found": true,
+        "enabled": true,
+        "valuePresent": true,
+        "value": "segment-value",
+        "variant": null
+      },
+      "node": {
+        "found": true,
+        "enabled": false,
+        "valuePresent": true,
+        "value": "segment-value",
+        "variant": null
+      },
+      "python_snapshot": "61c7d8ac3ac79e866b1558f5cfc31310b65889bfd7701dc72d3817bfb8a25268",
+      "node_snapshot": "61c7d8ac3ac79e866b1558f5cfc31310b65889bfd7701dc72d3817bfb8a25268",
+      "mode": "offline",
+      "node_before_injection": {
+        "found": true,
+        "enabled": true,
+        "valuePresent": true,
+        "value": "segment-value",
+        "variant": null
+      }
+    },
+    "relations": {
+      "irrelevant-trait": {
+        "verdict": "PASS",
+        "affected": [],
+        "observation": {
+          "python": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "node": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "python_snapshot": "61c7d8ac3ac79e866b1558f5cfc31310b65889bfd7701dc72d3817bfb8a25268",
+          "node_snapshot": "61c7d8ac3ac79e866b1558f5cfc31310b65889bfd7701dc72d3817bfb8a25268",
+          "mode": "offline"
+        }
+      },
+      "segment-order-with-unique-priorities": {
+        "verdict": "PASS",
+        "affected": [],
+        "observation": {
+          "python": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "node": {
+            "found": true,
+            "enabled": true,
+            "valuePresent": true,
+            "value": "segment-value",
+            "variant": null
+          },
+          "python_snapshot": "c3e20c1cf09f2e6978e488e3a07e1d45f7ca004668489101b556e429a43d48a8",
+          "node_snapshot": "c3e20c1cf09f2e6978e488e3a07e1d45f7ca004668489101b556e429a43d48a8",
+          "mode": "offline"
+        }
+      }
+    },
+    "signature": "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7",
+    "versions": {
+      "python": "6.7.0",
+      "node": "9.5.0"
+    },
+    "repeats": [
+      "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7",
+      "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7",
+      "350d1df85cb78340780c78d5fc5ab68560908eadc61c6ef907624a265b5443c7"
+    ],
+    "notice": "INJECTED FAULT \u00e2\u20ac\u201d NOT AN UPSTREAM FLAGSMITH BUG"
+  }
+}

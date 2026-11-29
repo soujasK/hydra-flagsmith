@@ -1,0 +1,16 @@
+Checkout captured with Python and Node: 4 / 4 evaluated. No host node_modules.
+UNCHANGED (exit 0)
+both releases satisfy provisioned checkout contract
+Baseline 8.1.1  {"enabled": true, "found": true, "value": "review", "valuePresent": true, "variant": null}
+Candidate 9.5.0  {"enabled": true, "found": true, "value": "review", "valuePresent": true, "variant": null}
+Evaluated document SHA-256  94faafde5c4b3bfa7e587a7895fb2532aec74db37e8bdedd78f5249f18599880
+Original capture SHA-256    540b1a501886d5d6f0557a36a43dd3de095076cd277b2a9bedaa6f2092eec6fc
+Full report equality: browser download == Docker CLI replay
+DOCUMENTED_FIX (exit 0)
+repeatable historical error and passing candidate contract
+Baseline 8.1.0  BIGINT_SERIALIZATION
+Candidate 8.1.1  {"enabled": true, "found": true, "value": "cohort-1", "valuePresent": true, "variant": null}
+Evaluated document SHA-256  8b7f04cb0641e413bb163ae7096fa3c231950b8ac14d11e709bfb4dcaca5c872
+8.1.0 HISTORICAL_CONTRACT_FAILURE exit 1
+8.1.1 PASS exit 0
+Missing captured case: HTTP 404

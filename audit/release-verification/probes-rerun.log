@@ -1,0 +1,5 @@
+Missing worker variant batch True ['INFRA_ERROR', 'INFRA_ERROR', 'INFRA_ERROR', 'INFRA_ERROR']
+Cancel control 64e17a8da423427e9c10fe643d644c69 cancelled
+History link and four filters operated
+Restart cancelled {'attempt_limit': 360, 'attempted': 1, 'distinct_valid': 1, 'duplicates': 0, 'evaluated': 0, 'evaluation_errors': 0, 'generated': 1, 'reason': 'workbench_restarted', 'rejected': 0, 'requested': 30, 'skipped': 0, 'state': 'failed'}
+Edited recorded output 0 True PASS segment-value

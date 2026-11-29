@@ -1,0 +1,147 @@
+[
+  {
+    "input": "missing",
+    "traits": {},
+    "verdict": "PASS",
+    "python": {
+      "found": true,
+      "enabled": false,
+      "valuePresent": true,
+      "value": "",
+      "variant": null
+    },
+    "node": {
+      "found": true,
+      "enabled": false,
+      "valuePresent": true,
+      "value": "",
+      "variant": null
+    }
+  },
+  {
+    "input": "explicit null",
+    "traits": {
+      "foo": null
+    },
+    "verdict": "PASS",
+    "python": {
+      "found": true,
+      "enabled": false,
+      "valuePresent": true,
+      "value": "",
+      "variant": null
+    },
+    "node": {
+      "found": true,
+      "enabled": false,
+      "valuePresent": true,
+      "value": "",
+      "variant": null
+    }
+  },
+  {
+    "input": "empty",
+    "traits": {
+      "foo": ""
+    },
+    "verdict": "PASS",
+    "python": {
+      "found": true,
+      "enabled": false,
+      "valuePresent": true,
+      "value": "",
+      "variant": null
+    },
+    "node": {
+      "found": true,
+      "enabled": false,
+      "valuePresent": true,
+      "value": "",
+      "variant": null
+    }
+  },
+  {
+    "input": "integer zero",
+    "traits": {
+      "foo": 0
+    },
+    "verdict": "PASS",
+    "python": {
+      "found": true,
+      "enabled": true,
+      "valuePresent": true,
+      "value": "segment-value",
+      "variant": null
+    },
+    "node": {
+      "found": true,
+      "enabled": true,
+      "valuePresent": true,
+      "value": "segment-value",
+      "variant": null
+    }
+  },
+  {
+    "input": "string zero",
+    "traits": {
+      "foo": "0"
+    },
+    "verdict": "PASS",
+    "python": {
+      "found": true,
+      "enabled": true,
+      "valuePresent": true,
+      "value": "segment-value",
+      "variant": null
+    },
+    "node": {
+      "found": true,
+      "enabled": true,
+      "valuePresent": true,
+      "value": "segment-value",
+      "variant": null
+    }
+  },
+  {
+    "input": "boolean false",
+    "traits": {
+      "foo": false
+    },
+    "verdict": "PASS",
+    "python": {
+      "found": true,
+      "enabled": false,
+      "valuePresent": true,
+      "value": "",
+      "variant": null
+    },
+    "node": {
+      "found": true,
+      "enabled": false,
+      "valuePresent": true,
+      "value": "",
+      "variant": null
+    }
+  },
+  {
+    "input": "Unicode",
+    "traits": {
+      "foo": "\u03b2\u6771\u4eac"
+    },
+    "verdict": "PASS",
+    "python": {
+      "found": true,
+      "enabled": false,
+      "valuePresent": true,
+      "value": "",
+      "variant": null
+    },
+    "node": {
+      "found": true,
+      "enabled": false,
+      "valuePresent": true,
+      "value": "",
+      "variant": null
+    }
+  }
+]

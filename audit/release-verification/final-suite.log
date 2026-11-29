@@ -1,0 +1,39 @@
+test_cancel_after_generation_counts_skipped_case (test_campaign_coverage.CampaignAccounting.test_cancel_after_generation_counts_skipped_case) ... ok
+test_cancel_does_not_start_another_evaluation (test_campaign_coverage.CampaignAccounting.test_cancel_does_not_start_another_evaluation) ... ok
+test_cli_coverage_gate_fails_and_explicit_lower_floor_passes (test_campaign_coverage.CampaignAccounting.test_cli_coverage_gate_fails_and_explicit_lower_floor_passes) ... ok
+test_duplicate_heavy_and_invalid_candidates_reach_attempt_limit (test_campaign_coverage.CampaignAccounting.test_duplicate_heavy_and_invalid_candidates_reach_attempt_limit) ... ok
+test_finite_generator_and_deterministic_accounting (test_campaign_coverage.CampaignAccounting.test_finite_generator_and_deterministic_accounting) ... ok
+test_frozen_batch_with_missing_worker_reports_zero_coverage (test_campaign_coverage.CampaignAccounting.test_frozen_batch_with_missing_worker_reports_zero_coverage) ... 127.0.0.1 - - [27/Nov/2026 15:28:37] "POST /api/sandbox/variants/f69c296bd5530c2514b4b9ee89ca01736ca44a367e4f9bb3d595a95f24d09643/replay HTTP/1.1" 200 -
+ok
+test_infrastructure_failure_is_not_an_evaluation (test_campaign_coverage.CampaignAccounting.test_infrastructure_failure_is_not_an_evaluation) ... ok
+test_legacy_and_restarted_records_keep_known_counts (test_campaign_coverage.CampaignAccounting.test_legacy_and_restarted_records_keep_known_counts) ... ok
+test_requested_count_fulfilled (test_campaign_coverage.CampaignAccounting.test_requested_count_fulfilled) ... ok
+test_unsupported_sandbox_capture_cannot_enter_portable_history (test_campaign_coverage.CampaignAccounting.test_unsupported_sandbox_capture_cannot_enter_portable_history) ... ok
+test_generated_witness_replays_and_rejects_unsound_evidence (test_discovery.HistoricalDiscovery.test_generated_witness_replays_and_rejects_unsound_evidence) ... ok
+test_seed_enumerates_distinct_shapes_without_using_curated_fixture (test_discovery.HistoricalDiscovery.test_seed_enumerates_distinct_shapes_without_using_curated_fixture) ... ok
+test_comparability_controls (test_hydra.Reliability.test_comparability_controls) ... ok
+test_distinct_segment_priority_is_independent_of_document_order (test_hydra.Reliability.test_distinct_segment_priority_is_independent_of_document_order) ... ok
+test_failed_report_cannot_pass_unasserted_ci_replay (test_hydra.Reliability.test_failed_report_cannot_pass_unasserted_ci_replay) ... ok
+test_generated_diagnostic_yields_independent_regression (test_hydra.Reliability.test_generated_diagnostic_yields_independent_regression) ... ok
+test_interrupted_reducer_retains_only_completed_steps (test_hydra.Reliability.test_interrupted_reducer_retains_only_completed_steps) ... ok
+test_invalid_and_incomplete (test_hydra.Reliability.test_invalid_and_incomplete) ... ok
+test_modified_recorded_outputs_cannot_reproduce (test_hydra.Reliability.test_modified_recorded_outputs_cannot_reproduce) ... ok
+test_node_sdk_failure_differs_from_worker_crash (test_hydra.Reliability.test_node_sdk_failure_differs_from_worker_crash) ... ok
+test_process_failure_and_timeout (test_hydra.Reliability.test_process_failure_and_timeout) ... ok
+test_real_different_snapshots_withhold_attribution (test_hydra.Reliability.test_real_different_snapshots_withhold_attribution) ... ok
+test_real_pipeline_and_ci_codes (test_hydra.Reliability.test_real_pipeline_and_ci_codes) ... ok
+test_recorded_snapshot_and_missing_worker_cannot_pass_ci (test_hydra.Reliability.test_recorded_snapshot_and_missing_worker_cannot_pass_ci) ... ok
+test_seed_and_isolation (test_hydra.Reliability.test_seed_and_isolation) ... ok
+test_unstable_repeats_are_inconclusive (test_hydra.Reliability.test_unstable_repeats_are_inconclusive) ... ok
+test_unsupported_proposal_and_exported_secret_marker (test_hydra.Reliability.test_unsupported_proposal_and_exported_secret_marker) ... ok
+test_hierarchical_edits_keep_target_and_references (test_upgrade.UpgradeEvidence.test_hierarchical_edits_keep_target_and_references) ... ok
+test_negative_contract_and_missing_worker (test_upgrade.UpgradeEvidence.test_negative_contract_and_missing_worker) ... ok
+test_observed_unreviewed_change_is_inconclusive (test_upgrade.UpgradeEvidence.test_observed_unreviewed_change_is_inconclusive) ... ok
+test_only_real_evaluated_rows_count_toward_catalog (test_upgrade.UpgradeEvidence.test_only_real_evaluated_rows_count_toward_catalog) ... ok
+test_real_affected_and_corrected_sdk (test_upgrade.UpgradeEvidence.test_real_affected_and_corrected_sdk) ... ok
+test_rejects_tampering_and_injection (test_upgrade.UpgradeEvidence.test_rejects_tampering_and_injection) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 11.459s
+
+OK
