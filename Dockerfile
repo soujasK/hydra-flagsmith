@@ -9,7 +9,7 @@ COPY --from=dependencies /usr/local/bin/node /usr/local/bin/node
 COPY --from=dependencies /build/node_modules ./node_modules
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
-COPY hydra.py workbench.py upgrade.py semantic.py discovery.py worker.mjs baseline.json sandbox_smoke.py ./
+COPY hydra.py workbench.py upgrade.py semantic.py discovery.py cohort.py controlplane.py worker.mjs baseline.json sandbox_smoke.py ./
 COPY fixtures/ fixtures/
 COPY test_*.py ./
 COPY web/ web/

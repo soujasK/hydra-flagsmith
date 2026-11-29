@@ -12,11 +12,19 @@ from threading import Lock
 from uuid import uuid4
 
 from semantic import summarize
-from hydra import (DEFAULT_FAMILIES, FAMILIES, ROOT, CampaignCoverage, bundle, canonical, capture,
+from hydra import (DEFAULT_FAMILIES, FAMILIES, ROOT, STRATEGIES, CampaignCoverage, bundle, canonical, capture,
                    checkout_expectation, counts_as_evaluated, digest, evaluate, minimize, portable_checkout_document,
                    replay, run_campaign, spec_proposal, versions)
+from controlplane import (COHORT_FLAG, GUARDRAIL_EVENT, PRIMARY_EVENT, STRATEGY_FLAG, ControlPlane,
+                          branch_outcome, decide, run_trial)
+from cohort import SLOTS, fixture_from_document, gate
 
 POOL = ThreadPoolExecutor(max_workers=2)
+TRIAL_POOL = ThreadPoolExecutor(max_workers=1)
+PLANE = ControlPlane()
+TRIAL_LOCK = Lock()
+TRIAL = {"state": "idle"}
+COHORT_LOCK = Lock()
 DB = Path(os.environ.get("HYDRA_DB", ROOT / "hydra.sqlite"))
 ACTIVE = ("queued", "running", "cancelling")
 SANDBOX_KEY = Path(os.environ.get("HYDRA_SANDBOX_KEY_FILE", ROOT / ".hydra-local/sandbox-key"))
@@ -112,6 +120,7 @@ def initialize():
                 report TEXT, reduction TEXT);
             CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, run TEXT, kind TEXT, data TEXT);
             CREATE TABLE IF NOT EXISTS replays(case_id TEXT PRIMARY KEY, result TEXT);
+            CREATE TABLE IF NOT EXISTS trials(id TEXT PRIMARY KEY, data TEXT);
 
         """)
 
@@ -167,7 +176,9 @@ def campaign(run, settings):
             outcome = coverage.finish("cancelled", reason)
         else:
             outcome = run_campaign(settings["seed"], settings["count"], settings["inject"], settings["families"],
-                                   coverage, checkpoint, stop)
+                                   coverage, checkpoint, stop, settings.get("strategy", "uniform"))
+        if settings.get("experiment_identity") and outcome["state"] == "completed":
+            report_conversions(run, settings)
     except Exception:
         # Recover the last committed checkpoint so a failed case write cannot inflate coverage.
         with db() as connection:
@@ -178,6 +189,49 @@ def campaign(run, settings):
     with db() as connection:
         connection.execute("UPDATE runs SET coverage=? WHERE id=?", (json.dumps(outcome), run))
         set_state(connection, run, outcome["state"])
+
+
+def report_conversions(run, settings):
+    """A workbench campaign is experiment traffic: send its branch outcomes to Flagsmith."""
+    with db() as connection:
+        rows = connection.execute("SELECT scenario, report FROM cases WHERE run=?", (run,)).fetchall()
+    branches = {branch_outcome(json.loads(row["scenario"]), json.loads(row["report"])) for row in rows}
+    metadata = {"seed": settings["seed"], "strategy": settings["strategy"], "surface": "workbench"}
+    if "override" in branches:
+        PLANE.track(PRIMARY_EVENT, settings["experiment_identity"], metadata=metadata)
+    if "default" in branches:
+        PLANE.track(GUARDRAIL_EVENT, settings["experiment_identity"], metadata=metadata)
+    PLANE.flush()
+
+
+def trial_job(campaigns, cases):
+    def progress(done, total):
+        TRIAL.update(done=done, total=total)
+    try:
+        result = run_trial(PLANE, campaigns, cases, progress)
+        with db() as connection:
+            connection.execute("INSERT INTO trials VALUES(?,?)", (result["batch"], json.dumps(result)))
+        TRIAL.update(state="completed", result=result)
+    except Exception as error:
+        TRIAL.update(state="failed", error=type(error).__name__)
+    finally:
+        TRIAL_LOCK.release()
+
+
+def dashboard_url(path=""):
+    return f"http://localhost:{int(os.environ.get('HYDRA_FLAGSMITH_PORT', '8000'))}{path}"
+
+
+def control_plane_state():
+    config = PLANE.config
+    if not config:
+        return {"provisioned": False, "hint": "Run python controlplane.py to provision HYDRA's control plane."}
+    state = PLANE.flags()
+    policy, source = PLANE.policy()
+    project = f"/project/{config['project_id']}/environment/{config['environment_key']}"
+    return {"provisioned": True, **state, "policy": policy, "policy_source": source,
+            "dashboard": dashboard_url(project + "/features"), "dashboard_email": config.get("dashboard_email"),
+            "experiments_dashboard": dashboard_url(project + "/experiments")}
 
 
 def run_record(connection, row):
@@ -264,7 +318,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_data({"versions": versions(), "mode": "offline synthetic",
                                        "families": FAMILIES, "default_families": DEFAULT_FAMILIES,
                                        "sandbox_port": int(os.environ.get("HYDRA_FLAGSMITH_PORT", "8000")),
-                                       "sandbox_configured": SANDBOX_KEY.is_file()})
+                                       "sandbox_configured": SANDBOX_KEY.is_file(),
+                                       "control_plane": PLANE.config is not None, "strategies": STRATEGIES,
+                                       "cohort_slots": SLOTS})
             except OSError:
                 return self.send_data({"error": "Install the pinned Node SDK with npm ci."}, 503)
         if path == "/api/recorded-reduction":
@@ -286,6 +342,21 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_data(saved)
             except (OSError, KeyError, ValueError):
                 return self.send_data({"error": "Saved comparison unavailable. Run the selected releases to collect evidence."}, 503)
+        if path == "/api/control-plane":
+            try:
+                return self.send_data(control_plane_state())
+            except Exception as error:
+                return self.send_data({"error": f"Flagsmith control plane unavailable ({type(error).__name__})."}, 503)
+        if path == "/api/experiment":
+            try:
+                experiment = PLANE.experiment()
+            except Exception as error:
+                return self.send_data({"error": f"Flagsmith experiment unavailable ({type(error).__name__})."}, 503)
+            with db() as connection:
+                last = connection.execute("SELECT data FROM trials ORDER BY rowid DESC LIMIT 1").fetchone()
+            return self.send_data({**experiment, "decision": decide(experiment),
+                                   "trial": {k: v for k, v in TRIAL.items() if k != "result"},
+                                   "last_trial": json.loads(last["data"]) if last else None})
         if path == "/api/discovery-inputs":
             from discovery import historical_cases
             return self.send_data([item["provenance"] for item in historical_cases(7)])
@@ -365,14 +436,28 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError()
                 settings = json.loads(self.rfile.read(length))
                 seed, count, inject, families = (settings[key] for key in ("seed", "count", "inject", "families"))
+                strategy = settings.get("strategy", "uniform")
                 if (type(seed) is not int or abs(seed) > 2**31 or type(count) is not int
                         or not 1 <= count <= 30 or type(inject) is not bool
                         or not isinstance(families, list) or not families
-                        or any(family not in FAMILIES for family in families)):
+                        or any(family not in FAMILIES for family in families)
+                        or strategy not in (*STRATEGIES, "flagsmith")
+                        or set(settings) - {"seed", "count", "inject", "families", "strategy"}):
                     raise ValueError()
             except (ValueError, TypeError, KeyError):
                 return self.send_data({"error": "Choose a seed, 1–30 cases, and a generator family."}, 400)
             run = uuid4().hex
+            settings["strategy_source"] = "selected in the workbench"
+            if strategy == "flagsmith":
+                # The campaign is one experiment identity; Flagsmith chooses its generator and records exposure.
+                identity = "workbench-campaign-" + run[:12]
+                try:
+                    chosen, variant, source = PLANE.strategy_for(identity, {"runner": "workbench"})
+                except Exception:
+                    chosen, variant, source = "uniform", None, "built-in default (Flagsmith unreachable)"
+                settings.update(strategy=chosen, strategy_source=source, variant=variant)
+                if variant:
+                    settings["experiment_identity"] = identity
             with db() as connection:
                 connection.execute("BEGIN IMMEDIATE")
                 if connection.execute(
@@ -477,6 +562,17 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, KeyError, ValueError):
                 return self.send_data({"error": "Local Flagsmith capture failed. Check the sandbox and its key."}, 503)
             return self.send_data({"default": default, "matched": matched})
+        if self.path.startswith("/api/experiment/") or self.path == "/api/cohort-gate":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 <= length <= 1024:
+                    raise ValueError()
+                body = json.loads(self.rfile.read(length)) if length else {}
+                if not isinstance(body, dict):
+                    raise ValueError()
+            except (ValueError, TypeError):
+                return self.send_data({"error": "Send a small JSON object."}, 400)
+            return self.experiment_action(body)
         if self.path == "/api/reviewed-fixture/replay":
             fixture = json.loads((ROOT / "fixtures" / "segment-match.json").read_text())
             report, code = replay(fixture, ci=True)
@@ -508,6 +604,54 @@ class Handler(BaseHTTPRequestHandler):
             with db() as connection:
                 connection.execute("UPDATE cases SET reduction=? WHERE id=?", (json.dumps(result), key))
         return self.send_data(result)
+
+    def experiment_action(self, body):
+        if PLANE.config is None:
+            return self.send_data({"error": "Provision the control plane with python controlplane.py."}, 409)
+        try:
+            if self.path == "/api/experiment/trial":
+                campaigns, cases = body.get("campaigns", 120), body.get("cases", 3)
+                if type(campaigns) is not int or type(cases) is not int or not 10 <= campaigns <= 400 or not 1 <= cases <= 6:
+                    return self.send_data({"error": "Choose 10–400 campaigns of 1–6 cases."}, 400)
+                if not TRIAL_LOCK.acquire(blocking=False):
+                    return self.send_data({"error": "A trial is already running."}, 409)
+                TRIAL.clear()
+                TRIAL.update(state="running", done=0, total=campaigns, cases=cases, started_at=time.time())
+                TRIAL_POOL.submit(trial_job, campaigns, cases)
+                return self.send_data({"state": "running"}, 202)
+            if self.path == "/api/experiment/refresh":
+                return self.send_data(PLANE.refresh())
+            if self.path == "/api/experiment/ship":
+                variant = body.get("variant")
+                if body.get("approved") is not True or body.get("confirmation") != "SHIP " + str(variant):
+                    return self.send_data({"error": "A human must approve the change by typing the confirmation."}, 400)
+                if variant not in ("control", "boundary_biased"):
+                    return self.send_data({"error": "Choose control or boundary_biased."}, 400)
+                return self.send_data(PLANE.ship(variant))
+            if self.path == "/api/cohort-gate":
+                if not PLANE.flags()["flags"][COHORT_FLAG]["enabled"]:
+                    return self.send_data({"error": f"Flagsmith flag {COHORT_FLAG} is off for this workbench identity."}, 403)
+                policy, source = PLANE.policy()
+                baseline = body.get("baseline", policy["baseline"])
+                candidate = body.get("candidate", policy["candidate"])
+                if baseline not in SLOTS or candidate not in SLOTS or baseline == candidate:
+                    return self.send_data({"error": "Choose two different installed SDKs."}, 400)
+                if not COHORT_LOCK.acquire(blocking=False):
+                    return self.send_data({"error": "A cohort check is already running."}, 409)
+                try:
+                    document = PLANE.environment_document()
+                    fixture = fixture_from_document(document, STRATEGY_FLAG, "live-self-hosted-experiment",
+                                                    policy, live_snapshot=digest(document))
+                    report, code = gate(fixture, baseline, candidate)
+                finally:
+                    COHORT_LOCK.release()
+                return self.send_data({"report": report, "exit_code": code, "fixture": fixture,
+                                       "policy_source": source})
+        except Exception as error:
+            detail = getattr(error, "code", None)
+            return self.send_data({"error": f"Flagsmith request failed ({type(error).__name__}"
+                                            + (f" {detail}" if detail else "") + ")."}, 502)
+        return self.send_data({"error": "Unknown route"}, 404)
 
 
 def serve():

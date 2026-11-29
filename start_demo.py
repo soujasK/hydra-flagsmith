@@ -28,9 +28,13 @@ def main():
     subprocess.run([*compose, "up", "-d", "--build", "--wait", "--wait-timeout", "300"], check=True)
     subprocess.run([*compose, "run", "--rm", "--no-deps", "-T", "-v", "./.hydra-local:/seed",
                     "workbench", "python", "sandbox_smoke.py", "--compose-demo"], check=True)
+    # HYDRA's own control plane: remote config, a segment-targeted release flag and a running experiment.
+    subprocess.run([*compose, "run", "--rm", "--no-deps", "-T", "-v", "./.hydra-local:/seed",
+                    "workbench", "python", "controlplane.py", "/seed/control-plane.json"], check=True)
     port = subprocess.check_output([*compose, "exec", "-T", "workbench", "printenv", "HYDRA_PORT"], text=True).strip()
     print(f"Open HYDRA at http://127.0.0.1:{int(port)}/")
     print("Select Self-hosted Flagsmith, then Evaluate captured trait variants.")
+    print(f"Open http://127.0.0.1:{int(port)}/#experiments for HYDRA's Flagsmith control plane and experiment.")
 
 
 if __name__ == "__main__":

@@ -24,6 +24,8 @@ services:
       DATABASE_URL: postgresql://postgres:${FLAGSMITH_DB_PASSWORD:?Set a local database password}@postgres:5432/flagsmith
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,flagsmith
       DJANGO_SECRET_KEY: ${FLAGSMITH_DJANGO_SECRET:?Set a local Django secret}
+      # Open-source Flagsmith Experimentation, storing SDK events in the Flagsmith PostgreSQL database.
+      EXPERIMENTATION_ENABLED: "true"
     ports:
       - "127.0.0.1:${HYDRA_FLAGSMITH_PORT:-8000}:8000"
     depends_on:
@@ -36,6 +38,7 @@ services:
       HYDRA_PORT: ${HYDRA_PORT:-8765}
       HYDRA_FLAGSMITH_PORT: ${HYDRA_FLAGSMITH_PORT:-8000}
       HYDRA_SANDBOX_KEY_FILE: /sandbox/sandbox-key
+      HYDRA_CONTROL_PLANE_FILE: /sandbox/control-plane.json
       HYDRA_SANDBOX_URL: http://flagsmith:8000/api/v1/
     ports:
       - "127.0.0.1:${HYDRA_PORT:-8765}:${HYDRA_PORT:-8765}"

@@ -1,0 +1,195 @@
+{
+  "cohort_schema": 1,
+  "origin": "live-self-hosted-experiment",
+  "scenario": {
+    "feature": "hydra_generator_strategy",
+    "document": {
+      "id": 9,
+      "api_key": "hydra_fixture",
+      "project": {
+        "id": 9,
+        "name": "HYDRA control plane",
+        "organisation": {
+          "id": 9,
+          "name": "HYDRA control plane 28c81b52cc",
+          "feature_analytics": false,
+          "stop_serving_flags": false,
+          "persist_trait_data": true
+        },
+        "hide_disabled_flags": false,
+        "segments": [
+          {
+            "id": 8,
+            "name": "experiment-owners",
+            "rules": [
+              {
+                "type": "ALL",
+                "rules": [
+                  {
+                    "type": "ANY",
+                    "rules": [],
+                    "conditions": [
+                      {
+                        "operator": "EQUAL",
+                        "value": "experiment-owner",
+                        "property_": "role"
+                      }
+                    ]
+                  }
+                ],
+                "conditions": []
+              }
+            ],
+            "feature_states": [
+              {
+                "feature": {
+                  "id": 10,
+                  "name": "hydra_cohort_gate",
+                  "type": "STANDARD"
+                },
+                "enabled": true,
+                "django_id": 18,
+                "feature_segment": {
+                  "priority": 0
+                },
+                "featurestate_uuid": "5eebf974-594b-422c-8051-1a881acf932b",
+                "feature_state_value": "",
+                "multivariate_feature_state_values": []
+              }
+            ]
+          },
+          {
+            "id": 9,
+            "name": "experiment-2-rollout",
+            "rules": [
+              {
+                "type": "ALL",
+                "rules": [],
+                "conditions": [
+                  {
+                    "operator": "PERCENTAGE_SPLIT",
+                    "value": "100.0",
+                    "property_": "$.identity.key"
+                  }
+                ]
+              }
+            ],
+            "feature_states": [
+              {
+                "feature": {
+                  "id": 11,
+                  "name": "hydra_generator_strategy",
+                  "type": "MULTIVARIATE"
+                },
+                "enabled": true,
+                "django_id": 20,
+                "feature_segment": {
+                  "priority": 0
+                },
+                "featurestate_uuid": "2dbac015-e364-468b-991e-11e96c73da81",
+                "feature_state_value": "uniform",
+                "multivariate_feature_state_values": [
+                  {
+                    "multivariate_feature_option": {
+                      "value": "boundary-biased",
+                      "id": 3,
+                      "key": "boundary_biased"
+                    },
+                    "percentage_allocation": 50.0,
+                    "id": 5,
+                    "mv_fs_value_uuid": "94d5260c-1327-4c5b-84b3-99264f1620c1"
+                  }
+                ],
+                "metadata": {
+                  "experiment": {
+                    "id": 2,
+                    "name": "Boundary-biased scenario generation",
+                    "in_experiment": true
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "enable_realtime_updates": false,
+        "server_key_only_feature_ids": []
+      },
+      "feature_states": [
+        {
+          "feature": {
+            "id": 9,
+            "name": "hydra_gate_policy",
+            "type": "STANDARD"
+          },
+          "enabled": true,
+          "django_id": 16,
+          "feature_segment": null,
+          "featurestate_uuid": "9185d3ae-8a69-49d1-895c-6847ecad0508",
+          "feature_state_value": "{\n \"cohort_identities\": 400,\n \"baseline\": \"8.1.1\",\n \"candidate\": \"current\",\n \"max_moved_identities\": 0,\n \"require_variant_attribution\": true\n}",
+          "multivariate_feature_state_values": []
+        },
+        {
+          "feature": {
+            "id": 10,
+            "name": "hydra_cohort_gate",
+            "type": "STANDARD"
+          },
+          "enabled": false,
+          "django_id": 17,
+          "feature_segment": null,
+          "featurestate_uuid": "f9f0b478-2b61-42e0-9632-e934dc85e39e",
+          "feature_state_value": null,
+          "multivariate_feature_state_values": []
+        },
+        {
+          "feature": {
+            "id": 11,
+            "name": "hydra_generator_strategy",
+            "type": "MULTIVARIATE"
+          },
+          "enabled": true,
+          "django_id": 19,
+          "feature_segment": null,
+          "featurestate_uuid": "b3f734a4-fffa-4f4c-8964-20b3e253a11d",
+          "feature_state_value": "uniform",
+          "multivariate_feature_state_values": [
+            {
+              "multivariate_feature_option": {
+                "value": "boundary-biased",
+                "id": 3,
+                "key": "boundary_biased"
+              },
+              "percentage_allocation": 0.0,
+              "id": 4,
+              "mv_fs_value_uuid": "aa1a60b7-71f7-4a2e-9ac5-2c53c7007a44"
+            }
+          ],
+          "metadata": {
+            "experiment": {
+              "id": 2,
+              "name": "Boundary-biased scenario generation",
+              "in_experiment": false
+            }
+          }
+        }
+      ],
+      "identity_overrides": [],
+      "name": "Workbench",
+      "allow_client_traits": true,
+      "updated_at": "2026-11-29T03:19:51.816875+00:00",
+      "hide_sensitive_data": false,
+      "hide_disabled_flags": null,
+      "use_identity_composite_key_for_hashing": true,
+      "use_identity_overrides_in_local_eval": true
+    }
+  },
+  "scenario_hash": "782ced773539569c9724e84ea4c7dc34857a616bc6ed31268e0b834486c13c5c",
+  "live_snapshot": "c061ba050afbb8a23ae7d8af1d19a55d51ac2f5b0bbb85cfe33718e1b3e77c1b",
+  "policy": {
+    "cohort_identities": 400,
+    "baseline": "8.1.1",
+    "candidate": "current",
+    "max_moved_identities": 0,
+    "require_variant_attribution": true
+  }
+}

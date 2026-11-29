@@ -1,0 +1,312 @@
+"""Experiment safety gate: will an SDK upgrade move identities between experiment variants?
+
+Flagsmith buckets an identity into a percentage split by hashing the identity key with the
+feature state. HYDRA freezes one environment document that contains a running experiment,
+evaluates the same cohort of identities in every installed SDK, and compares three things:
+
+* assignment: the value each identity receives (does the upgrade reshuffle the cohort?)
+* attribution: the variant key the SDK reports (can exposures still be recorded?)
+* split health: the observed split against the configured rollout (sample ratio mismatch)
+"""
+import copy
+import json
+import math
+from pathlib import Path
+import subprocess
+import tempfile
+from uuid import UUID
+
+from flagsmith import Flagsmith
+from flagsmith.offline_handlers import LocalFileHandler
+
+from hydra import ROOT, canonical, digest, versions
+from upgrade import PACKAGES
+
+SLOTS = ("python", *PACKAGES)
+DEFAULT_POLICY = {"cohort_identities": 400, "baseline": "8.1.1", "candidate": "current",
+                  "max_moved_identities": 0, "require_variant_attribution": True}
+SRM_THRESHOLD = 0.001
+
+
+def cohort_identities(count):
+    return [f"cohort-{index:05d}" for index in range(count)]
+
+
+def experiment_rollouts(document, feature):
+    """Return the experiment rollout overrides Flagsmith wrote for `feature`."""
+    rollouts = []
+    for segment in document["project"]["segments"]:
+        for state in segment["feature_states"]:
+            experiment = (state.get("metadata") or {}).get("experiment")
+            if state["feature"]["name"] != feature or not experiment:
+                continue
+            split = [condition for rule in segment["rules"] for condition in rule["conditions"]
+                     if condition["operator"] == "PERCENTAGE_SPLIT"]
+            variants = [{"key": item["multivariate_feature_option"].get("key"),
+                         "value": item["multivariate_feature_option"]["value"],
+                         "weight": float(item["percentage_allocation"])}
+                        for item in state["multivariate_feature_state_values"]]
+            rollouts.append({"segment": segment["name"], "segment_id": segment["id"],
+                             "experiment": experiment,
+                             "rollout_percentage": float(split[0]["value"]) if len(split) == 1 else None,
+                             "control_value": state["feature_state_value"],
+                             "control_weight": 100.0 - sum(item["weight"] for item in variants),
+                             "variants": variants})
+    return rollouts
+
+
+def _python(path, feature, identities):
+    sdk = Flagsmith(offline_mode=True, offline_handler=LocalFileHandler(path))
+    results = []
+    for identifier in identities:
+        flag = next((item for item in sdk.get_identity_flags(identifier, {}).all_flags()
+                     if item.feature_name == feature), None)
+        results.append({"found": False} if flag is None else {
+            "found": True, "enabled": flag.enabled, "valuePresent": True,
+            "value": flag.value, "variant": flag.variant})
+    return results
+
+
+def observe_slot(slot, path, feature, identities, expected_snapshot):
+    if slot == "python":
+        try:
+            results = _python(path, feature, identities)
+        except Exception as error:  # an SDK failure is evidence, not a crash
+            return {"slot": slot, "status": "EXECUTION_FAILURE", "reason": type(error).__name__}
+        return {"slot": slot, "sdk": "python", "version": versions()["python"], "status": "EVALUATED",
+                "snapshot": digest_file(path), "results": results}
+    try:
+        package = json.loads((ROOT / "node_modules" / PACKAGES[slot] / "package.json").read_text())
+        child = subprocess.run(["node", str(ROOT / "worker.mjs"), slot], capture_output=True, timeout=60,
+                               input=canonical({"path": str(path), "feature": feature, "identities": identities}))
+        raw = json.loads(child.stdout)
+    except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as error:
+        return {"slot": slot, "status": "EXECUTION_FAILURE", "reason": type(error).__name__}
+    row = {"slot": slot, "sdk": "node", "version": package["version"], "snapshot": raw.get("snapshot")}
+    if child.returncode:
+        return {**row, "status": "EXECUTION_FAILURE", "reason": raw.get("kind") or raw.get("error", "worker_exit")}
+    if row["snapshot"] != expected_snapshot:
+        return {**row, "status": "UNSUPPORTED_COMPARISON", "reason": "snapshot_mismatch"}
+    return {**row, "status": "EVALUATED", "results": raw["results"]}
+
+
+def digest_file(path):
+    import hashlib
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def evaluate_cohort(document, feature, identities, slots):
+    with tempfile.TemporaryDirectory(prefix="hydra-cohort-") as folder:
+        path = Path(folder) / "environment.json"
+        path.write_bytes(canonical(document))
+        snapshot = digest_file(path)
+        return snapshot, {slot: observe_slot(slot, path, feature, identities, snapshot) for slot in slots}
+
+
+def _gammq(a, x):
+    """Regularized upper incomplete gamma Q(a, x), for chi-square tail probabilities."""
+    if x <= 0:
+        return 1.0
+    if x < a + 1:
+        term = total = 1.0 / a
+        n = a
+        for _ in range(500):
+            n += 1
+            term *= x / n
+            total += term
+            if abs(term) < abs(total) * 1e-12:
+                break
+        return max(0.0, 1.0 - total * math.exp(-x + a * math.log(x) - math.lgamma(a)))
+    b = x + 1 - a
+    c, d = 1e300, 1 / b
+    h = d
+    for i in range(1, 500):
+        an = -i * (i - a)
+        b += 2
+        d = an * d + b
+        d = 1e-300 if abs(d) < 1e-300 else d
+        c = b + an / c
+        c = 1e-300 if abs(c) < 1e-300 else c
+        d = 1 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1) < 1e-12:
+            break
+    return math.exp(-x + a * math.log(x) - math.lgamma(a)) * h
+
+
+def split_health(results, rollout):
+    """Compare observed variant keys with the configured rollout and weights (SRM check)."""
+    if rollout is None or rollout["rollout_percentage"] is None:
+        return None
+    share = rollout["rollout_percentage"] / 100
+    expected = {"control": share * rollout["control_weight"] / 100, "not_enrolled": 1 - share}
+    for variant in rollout["variants"]:
+        expected[variant["key"]] = share * variant["weight"] / 100
+    observed = dict.fromkeys(expected, 0)
+    for result in results:
+        key = result.get("variant") if result.get("found") else None
+        observed[key if key in observed else "not_enrolled"] += 1
+    total = len(results)
+    chi2 = sum((observed[key] - total * p) ** 2 / (total * p) for key, p in expected.items() if p > 0)
+    df = sum(1 for p in expected.values() if p > 0) - 1
+    p_value = _gammq(df / 2, chi2 / 2) if df > 0 else 1.0
+    return {"observed": observed, "expected_share": expected, "chi_square": round(chi2, 4),
+            "degrees_of_freedom": df, "p_value": round(p_value, 6),
+            "sample_ratio_mismatch": p_value < SRM_THRESHOLD, "threshold": SRM_THRESHOLD}
+
+
+def what_if(document, feature, identities, rollout):
+    """Evaluate edited copies in the Python SDK to show how many identities each edit would move."""
+    if rollout is None:
+        return []
+    _, reference = evaluate_cohort(document, feature, identities, ["python"])
+    base = reference["python"].get("results")
+    if base is None:
+        return []
+
+    def locate(doc):
+        segment = next(s for s in doc["project"]["segments"] if s["id"] == rollout["segment_id"])
+        state = next(s for s in segment["feature_states"] if s["feature"]["name"] == feature)
+        return segment, state
+
+    edits = []
+    first = rollout["variants"][0] if rollout["variants"] else None
+    if first and rollout["control_weight"] >= 10:
+        doc = copy.deepcopy(document)
+        _, state = locate(doc)
+        state["multivariate_feature_state_values"][0]["percentage_allocation"] = first["weight"] + 10
+        edits.append((f"Move 10 points of traffic from control to {first['key']}", doc))
+    if rollout["rollout_percentage"]:
+        doc = copy.deepcopy(document)
+        segment, _ = locate(doc)
+        for rule in segment["rules"]:
+            for condition in rule["conditions"]:
+                if condition["operator"] == "PERCENTAGE_SPLIT":
+                    condition["value"] = str(rollout["rollout_percentage"] / 2)
+        edits.append(("Halve the experiment rollout", doc))
+    doc = copy.deepcopy(document)
+    _, state = locate(doc)
+    state["django_id"] = (state.get("django_id") or 0) + 100_000
+    state["featurestate_uuid"] = str(UUID(int=int(UUID(state["featurestate_uuid"])) ^ 1))
+    edits.append(("Recreate the experiment override (new feature state id)", doc))
+    rows = []
+    for label, doc in edits:
+        _, observed = evaluate_cohort(doc, feature, identities, ["python"])
+        after = observed["python"].get("results")
+        if after is None:
+            continue
+        moved = sum(1 for a, b in zip(base, after) if a.get("variant") != b.get("variant"))
+        changed_value = sum(1 for a, b in zip(base, after) if canonical(a.get("value")) != canonical(b.get("value")))
+        rows.append({"edit": label, "moved_variant": moved, "changed_value": changed_value,
+                     "moved_share": round(moved / len(identities), 4), "snapshot": digest(doc)})
+    return rows
+
+
+def fixture_from_document(document, feature, origin, policy=None, live_snapshot=None):
+    document = copy.deepcopy(document)
+    document["api_key"] = "hydra_fixture"
+    scenario = {"feature": feature, "document": document}
+    return {"cohort_schema": 1, "origin": origin, "scenario": scenario, "scenario_hash": digest(scenario),
+            "live_snapshot": live_snapshot, "policy": {**DEFAULT_POLICY, **(policy or {})}}
+
+
+def summarize_slot(row):
+    if row.get("status") != "EVALUATED":
+        return {k: v for k, v in row.items() if k != "results"}
+    values, variants = {}, {}
+    for result in row["results"]:
+        value = json.dumps(result.get("value")) if result.get("found") else "missing"
+        values[value] = values.get(value, 0) + 1
+        key = result.get("variant") or "none"
+        variants[key] = variants.get(key, 0) + 1
+    return {**{k: v for k, v in row.items() if k != "results"}, "values": values, "variants": variants}
+
+
+def gate(fixture, baseline=None, candidate=None, policy=None, include_what_if=True):
+    try:
+        if fixture.get("cohort_schema") != 1 or fixture["scenario_hash"] != digest(fixture["scenario"]):
+            raise ValueError("integrity")
+        scenario = fixture["scenario"]
+        document, feature = scenario["document"], scenario["feature"]
+        policy = {**DEFAULT_POLICY, **fixture.get("policy", {}), **(policy or {})}
+        baseline = baseline or policy["baseline"]
+        candidate = candidate or policy["candidate"]
+        if baseline not in SLOTS or candidate not in SLOTS or baseline == candidate:
+            raise ValueError("slots")
+        count = int(policy["cohort_identities"])
+        if not 10 <= count <= 5000:
+            raise ValueError("cohort size")
+        if len(canonical(document)) > 512_000:
+            raise ValueError("size")
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return {"classification": "UNSUPPORTED_COMPARISON", "reason": "invalid_or_unsupported_fixture",
+                "exit_code": 2}, 2
+    identities = cohort_identities(count)
+    rollouts = experiment_rollouts(document, feature)
+    rollout = rollouts[0] if len(rollouts) == 1 else None
+    slots = list(dict.fromkeys(["python", baseline, candidate]))
+    snapshot, rows = evaluate_cohort(document, feature, identities, slots)
+    report = {"feature": feature, "snapshot": snapshot, "live_snapshot": fixture.get("live_snapshot"),
+              "origin": fixture.get("origin"), "policy": policy, "baseline_slot": baseline,
+              "candidate_slot": candidate, "cohort_size": count, "rollout": rollout,
+              "sdks": {slot: summarize_slot(row) for slot, row in rows.items()}}
+
+    def finish(classification, reason, code):
+        return {**report, "classification": classification, "reason": reason, "exit_code": code}, code
+
+    if rollout is None:
+        return finish("UNSUPPORTED_COMPARISON", "document_has_no_single_running_experiment_for_feature", 2)
+    before, after, reference = rows[baseline], rows[candidate], rows["python"]
+    if reference["status"] == "EVALUATED":
+        report["split_health"] = split_health(reference["results"], rollout)
+    if include_what_if:
+        report["what_if"] = what_if(document, feature, identities, rollout)
+    for name, row in (("baseline", before), ("candidate", after)):
+        if row["status"] != "EVALUATED":
+            return finish("EXECUTION_FAILURE" if row["status"] == "EXECUTION_FAILURE" else row["status"],
+                          f"{name}_could_not_evaluate_the_cohort", 2)
+    pairs = list(zip(identities, before["results"], after["results"]))
+    moved = [identity for identity, a, b in pairs
+             if (a.get("found"), a.get("enabled"), canonical(a.get("value")))
+             != (b.get("found"), b.get("enabled"), canonical(b.get("value")))]
+    lost = [identity for identity, a, b in pairs if a.get("variant") and not b.get("variant")]
+    gained = [identity for identity, a, b in pairs if b.get("variant") and not a.get("variant")]
+    enrolled = sum(1 for _, a, b in pairs if a.get("variant") or b.get("variant"))
+    report.update(moved_identities=len(moved), moved_examples=moved[:10], attribution_lost=len(lost),
+                  attribution_gained=len(gained), enrolled_identities=enrolled)
+    if reference["status"] == "EVALUATED":
+        report["candidate_matches_reference"] = all(
+            canonical(b.get("value")) == canonical(r.get("value"))
+            for b, r in zip(after["results"], reference["results"]))
+    if len(moved) > int(policy["max_moved_identities"]):
+        return finish("COHORT_MOVED", "upgrade_reassigns_identities_between_experiment_values", 1)
+    if policy["require_variant_attribution"] and lost:
+        return finish("ATTRIBUTION_LOST", "candidate_no_longer_reports_variant_keys_for_exposures", 1)
+    if policy["require_variant_attribution"] and not any(b.get("variant") for _, _, b in pairs):
+        return finish("ATTRIBUTION_UNAVAILABLE", "candidate_reports_no_variant_keys_so_exposures_cannot_be_recorded", 1)
+    if gained:
+        return finish("COHORT_STABLE_ATTRIBUTION_GAINED", "same_assignment_and_candidate_adds_variant_keys", 0)
+    return finish("COHORT_STABLE", "every_identity_keeps_its_experiment_value_and_variant_key", 0)
+
+
+def gate_summary(report, code):
+    lines = [f"{report['classification']} (exit {code})", report["reason"].replace("_", " ")]
+    for slot in (report.get("baseline_slot"), report.get("candidate_slot")):
+        row = report.get("sdks", {}).get(slot)
+        if row:
+            detail = (f"values {row['values']}  variant keys {row['variants']}" if row.get("status") == "EVALUATED"
+                      else row.get("reason", row.get("status")))
+            lines.append(f"{slot:>8}  {row.get('sdk', '')} {row.get('version', '')}  {detail}")
+    if "moved_identities" in report:
+        lines.append(f"Moved identities {report['moved_identities']} / {report['cohort_size']}  "
+                     f"attribution lost {report['attribution_lost']}  gained {report['attribution_gained']}")
+    health = report.get("split_health")
+    if health:
+        lines.append(f"Split health  chi2 {health['chi_square']}  p {health['p_value']}  "
+                     + ("SAMPLE RATIO MISMATCH" if health["sample_ratio_mismatch"] else "no mismatch"))
+    for row in report.get("what_if", []):
+        lines.append(f"What if: {row['edit']}  moves {row['moved_variant']} identities ({row['moved_share']:.1%})")
+    if report.get("snapshot"):
+        lines.append("Evaluated document SHA-256  " + report["snapshot"])
+    return "\n".join(lines)

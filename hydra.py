@@ -61,7 +61,24 @@ def checkout_expectation(traits):
             "value": "review" if traits.get("plan") == "reviewer" else "standard"}
 
 
-def candidates(seed, attempt_limit, injected, families):
+STRATEGIES = ("uniform", "boundary-biased")
+
+
+def bias_toward_boundary(scenario):
+    """Aim traits at the generated segment rule. The uniform stream is left untouched."""
+    rng = random.Random(digest(["boundary-biased", scenario["seed"], scenario["index"]]))
+    if rng.random() >= 0.5:
+        return
+    rule = scenario["document"]["project"]["segments"][0]["rules"][0]["rules"][0]
+    for condition in rule["conditions"]:
+        scenario["traits"][condition["property_"]] = condition["value"]
+        if rule["type"] == "ANY":
+            break
+
+
+def candidates(seed, attempt_limit, injected, families, strategy="uniform"):
+    if strategy not in STRATEGIES:
+        raise ValueError("Unknown generator strategy")
     rng = random.Random(seed)
     base = baseline()
     for index in range(attempt_limit):
@@ -99,6 +116,10 @@ def candidates(seed, attempt_limit, injected, families):
                     "family": family, "origin": "generated-synthetic", "fixture_base": digest(base),
                     "feature": "checkout", "identity": "synthetic-reviewer", "traits": traits,
                     "document": doc, "injected": injected}
+        if strategy != "uniform":
+            scenario["strategy"] = strategy
+            if family != "segment-precedence":
+                bias_toward_boundary(scenario)
         yield scenario
 
 
@@ -115,12 +136,12 @@ class CampaignCoverage:
         return self.counts.copy()
 
 
-def distinct_scenarios(seed, count, injected, families, coverage, stop=lambda: None):
+def distinct_scenarios(seed, count, injected, families, coverage, stop=lambda: None, strategy="uniform"):
     counts = coverage.counts
     seen = set()
     # The precedence family has two enabled values, three override values and two orders.
     finite_size = PRECEDENCE_SPACE if set(families) == {"segment-precedence"} else None
-    stream = iter(candidates(seed, counts["attempt_limit"], injected, families))
+    stream = iter(candidates(seed, counts["attempt_limit"], injected, families, strategy))
     while not stop():
         scenario = next(stream, None)
         if scenario is None:
@@ -143,8 +164,8 @@ def distinct_scenarios(seed, count, injected, families, coverage, stop=lambda: N
             return
 
 
-def generate(seed, count, injected=False, families=DEFAULT_FAMILIES):
-    yield from distinct_scenarios(seed, count, injected, families, CampaignCoverage(count))
+def generate(seed, count, injected=False, families=DEFAULT_FAMILIES, strategy="uniform"):
+    yield from distinct_scenarios(seed, count, injected, families, CampaignCoverage(count), strategy=strategy)
 
 
 def counts_as_evaluated(report):
@@ -153,7 +174,7 @@ def counts_as_evaluated(report):
     }
 
 
-def run_campaign(seed, count, injected, families, coverage, checkpoint, stop=lambda: None):
+def run_campaign(seed, count, injected, families, coverage, checkpoint, stop=lambda: None, strategy="uniform"):
     counts = coverage.counts
     def interrupted():
         reason = stop()
@@ -162,7 +183,7 @@ def run_campaign(seed, count, injected, families, coverage, checkpoint, stop=lam
             coverage.finish(state, reason)
         return reason
 
-    for scenario in distinct_scenarios(seed, count, injected, families, coverage, interrupted):
+    for scenario in distinct_scenarios(seed, count, injected, families, coverage, interrupted, strategy):
         if interrupted():
             break
         counts["attempted"] += 1
@@ -693,6 +714,24 @@ def main():
     fuzz.add_argument("--family", action="append", choices=FAMILIES)
     fuzz.add_argument("--output", type=Path)
     fuzz.add_argument("--min-evaluated", type=int, metavar="N")
+    fuzz.add_argument("--strategy", choices=[*STRATEGIES, "flagsmith"], default="uniform",
+                      help="Scenario generator; 'flagsmith' lets the HYDRA control-plane experiment choose")
+    cohort_gate = commands.add_parser("cohort-gate", help="Will an SDK upgrade reshuffle a running experiment?")
+    cohort_gate.add_argument("fixture", type=Path)
+    cohort_gate.add_argument("--baseline", choices=["python", "8.1.0", "8.1.1", "current"])
+    cohort_gate.add_argument("--candidate", choices=["python", "8.1.0", "8.1.1", "current"])
+    cohort_gate.add_argument("--summary", action="store_true")
+    cohort_gate.add_argument("--policy-from-flagsmith", action="store_true",
+                             help="Read the gate policy from the hydra_gate_policy remote config")
+    cohort_capture = commands.add_parser("cohort-capture", help="Freeze the control-plane experiment as a CI fixture")
+    cohort_capture.add_argument("output", type=Path)
+    experiment = commands.add_parser("experiment", help="HYDRA's own Flagsmith experiment")
+    experiment.add_argument("action", choices=["status", "trial", "refresh", "ship"])
+    experiment.add_argument("--campaigns", type=int, default=120)
+    experiment.add_argument("--cases", type=int, default=3)
+    experiment.add_argument("--variant", choices=["control", "boundary_biased"])
+    experiment.add_argument("--approve", action="store_true", help="Required to change Flagsmith when shipping")
+    commands.add_parser("flags", help="Show HYDRA's control-plane flags as Flagsmith serves them")
     play = commands.add_parser("replay")
     play.add_argument("fixture", type=Path)
     play.add_argument("--ci", action="store_true")
@@ -741,10 +780,15 @@ def main():
                     (args.output / f"case-{scenario['index']}.json").write_bytes(
                         canonical(bundle(scenario, report)))
 
+            strategy, source = args.strategy, "command line"
+            if strategy == "flagsmith":
+                from controlplane import ControlPlane
+                strategy, variant, source = ControlPlane().strategy_for(f"cli-campaign-{args.seed}", {"runner": "cli"})
             outcome = run_campaign(args.seed, args.cases, args.inject, args.family or DEFAULT_FAMILIES,
-                                   coverage, write_evidence)
+                                   coverage, write_evidence, strategy=strategy)
             gate = outcome["evaluated"] >= minimum
-            print(json.dumps({"coverage": outcome, "minimum_evaluated": minimum, "coverage_gate_passed": gate}))
+            print(json.dumps({"coverage": outcome, "minimum_evaluated": minimum, "coverage_gate_passed": gate,
+                              "strategy": strategy, "strategy_source": source}))
             if outcome["state"] == "failed":
                 return 2
             if not gate or "METAMORPHIC_VIOLATION" in verdicts:
@@ -783,6 +827,50 @@ def main():
             report, code = compare_export(json.loads(args.fixture.read_bytes()), args.baseline, args.candidate)
             print(comparison_summary(report, code) if args.summary else json.dumps(report))
             return code
+        if args.command == "cohort-gate":
+            from cohort import gate, gate_summary
+            policy = None
+            if args.policy_from_flagsmith:
+                from controlplane import ControlPlane
+                policy, _ = ControlPlane().policy()
+            report, code = gate(json.loads(args.fixture.read_bytes()), args.baseline, args.candidate, policy)
+            print(gate_summary(report, code) if args.summary else json.dumps(report))
+            return code
+        if args.command in {"cohort-capture", "experiment", "flags"}:
+            from controlplane import STRATEGY_FLAG, ControlPlane, decide, run_trial
+            plane = ControlPlane()
+            if plane.config is None:
+                raise ValueError("Provision the control plane first: python controlplane.py")
+            if args.command == "flags":
+                print(json.dumps(plane.flags(), indent=2))
+                return 0
+            if args.command == "cohort-capture":
+                from cohort import fixture_from_document
+                document = plane.environment_document()
+                policy, _ = plane.policy()
+                fixture = fixture_from_document(document, STRATEGY_FLAG, "live-self-hosted-experiment", policy,
+                                                live_snapshot=digest(document))
+                with args.output.open("x", encoding="utf-8") as output:
+                    json.dump(fixture, output, indent=2)
+                print(json.dumps({"fixture": str(args.output), "live_snapshot": fixture["live_snapshot"]}))
+                return 0
+            if args.action == "trial":
+                result = run_trial(plane, args.campaigns, args.cases)
+                print(json.dumps({k: v for k, v in result.items() if k != "rows"}))
+                return 0
+            if args.action == "refresh":
+                print(json.dumps(plane.refresh()))
+                return 0
+            if args.action == "ship":
+                if not args.variant or not args.approve:
+                    print("Shipping changes Flagsmith. Pass --variant and --approve after reviewing "
+                          "python hydra.py experiment status.", file=sys.stderr)
+                    return 2
+                print(json.dumps(plane.ship(args.variant)))
+                return 0
+            decision = decide(plane.experiment())
+            print(json.dumps(decision, indent=2))
+            return {"SHIP_VARIATION": 0, "KEEP_CONTROL": 0, "HOLD_GUARDRAIL_BREACHED": 1}.get(decision["recommendation"], 2)
         if args.command == "capture":
             result = evaluate(capture(args.url, args.feature, args.identity))
             print(json.dumps({"verdict": result["verdict"], "versions": result.get("versions"),

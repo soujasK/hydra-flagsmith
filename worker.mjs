@@ -6,20 +6,34 @@ const packages = new Map([
   ['8.1.0', 'flagsmith-before'],
   ['8.1.1', 'flagsmith-after'],
 ]);
+
+function describe(flag) {
+  return flag ? {
+    found: true, enabled: flag.enabled, valuePresent: flag.value !== undefined,
+    value: flag.value, variant: flag.variant ?? null,
+  } : { found: false };
+}
+
 let snapshot;
 try {
   const sdkPackage = packages.get(process.argv[2] ?? 'current');
   if (!sdkPackage) throw new TypeError('Unknown SDK slot');
   const { Flagsmith, LocalFileHandler } = await import(sdkPackage);
-  const { path, feature, identity, traits } = JSON.parse(readFileSync(0, 'utf8'));
+  const { path, feature, identity, traits, identities } = JSON.parse(readFileSync(0, 'utf8'));
   snapshot = createHash('sha256').update(readFileSync(path)).digest('hex');
   const sdk = new Flagsmith({ offlineMode: true, offlineHandler: new LocalFileHandler(path) });
-  const flags = await sdk.getIdentityFlags(identity, traits);
-  const flag = flags.allFlags().find(item => item.featureName === feature);
-  process.stdout.write(JSON.stringify({ snapshot, result: flag ? {
-    found: true, enabled: flag.enabled, valuePresent: flag.value !== undefined,
-    value: flag.value, variant: flag.variant ?? null,
-  } : { found: false } }));
+  if (Array.isArray(identities)) {
+    // Cohort mode: one process evaluates every identity against the same frozen document.
+    const results = [];
+    for (const identifier of identities) {
+      const flags = await sdk.getIdentityFlags(identifier, traits ?? {});
+      results.push(describe(flags.allFlags().find(item => item.featureName === feature)));
+    }
+    process.stdout.write(JSON.stringify({ snapshot, results }));
+  } else {
+    const flags = await sdk.getIdentityFlags(identity, traits);
+    process.stdout.write(JSON.stringify({ snapshot, result: describe(flags.allFlags().find(item => item.featureName === feature)) }));
+  }
 } catch (error) {
   let cause = error;
   let kind;

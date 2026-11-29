@@ -1,11 +1,13 @@
 const view = document.querySelector('#view');
 let stream;
 let campaignPoll;
+let planePoll;
 
 function stopFeed() {
   stream?.close();
   stream = undefined;
   clearInterval(campaignPoll);
+  clearInterval(planePoll);
 }
 let generation = 0;
 let health = {};
@@ -100,7 +102,10 @@ function coverageSummary(run) {
 }
 
 function runLabel(run) {
-  return run.settings.source === 'sandbox-regression' ? 'Captured checkout' : 'Seed ' + run.settings.seed;
+  if (run.settings.source === 'sandbox-regression') return 'Captured checkout';
+  const strategy = run.settings.strategy && run.settings.strategy !== 'uniform' || run.settings.variant
+    ? ' · ' + run.settings.strategy + (run.settings.variant ? ' (Flagsmith variant ' + run.settings.variant + ')' : '') : '';
+  return 'Seed ' + run.settings.seed + strategy;
 }
 
 function dataTable(headings, rows, label) {
@@ -573,6 +578,225 @@ function historicalDiscovery(token) {
   return section;
 }
 
+const percent = value => value == null ? '—' : (value * 100).toFixed(1) + '%';
+const signed = value => value == null ? '—' : (value > 0 ? '+' : '') + (value * 100).toFixed(1) + '%';
+const flagPurpose = {
+  hydra_gate_policy: 'Remote config · cohort size, SDK releases and thresholds for the experiment safety gate',
+  hydra_cohort_gate: 'Release toggle · experiment safety gate, served to the experiment-owners segment',
+  hydra_generator_strategy: 'Experiment · scenario generator used by each campaign',
+};
+const recommendations = {
+  SHIP_VARIATION: 'Ship the variation', HOLD_GUARDRAIL_BREACHED: 'Hold · guardrail breached',
+  KEEP_CONTROL: 'Keep control', COLLECTING_DATA: 'Collecting data', INCONCLUSIVE: 'Inconclusive',
+  DO_NOT_ACT: 'Do not act · sample ratio mismatch', NO_RESULTS: 'No results yet',
+};
+
+async function experimentsView(token) {
+  view.append(pageHeading('Experiments',
+    'HYDRA runs on Flagsmith. Its own configuration lives in a self-hosted Flagsmith project. A Flagsmith Experiment chooses its scenario generator, and the safety gate checks whether an SDK upgrade would reshuffle a running experiment.'));
+  if (!health.control_plane) {
+    view.append(element('p', 'The Flagsmith control plane is not provisioned. Run python controlplane.py, then reload.', {role:'status'}));
+    return;
+  }
+  const plane = element('section', undefined, {class:'experiment-panel', 'aria-labelledby':'plane-heading'});
+  const planeBody = element('div', 'Reading HYDRA flags from Flagsmith…', {role:'status'});
+  plane.append(element('h2', 'Flagsmith control plane', {id:'plane-heading'}), planeBody);
+  const experiment = element('section', undefined, {class:'experiment-panel', 'aria-labelledby':'experiment-heading'});
+  const experimentBody = element('div', 'Loading the Flagsmith experiment…', {role:'status'});
+  experiment.append(element('h2', 'Experiment · generator strategy', {id:'experiment-heading'}), experimentBody);
+  const safety = element('section', undefined, {class:'experiment-panel', 'aria-labelledby':'safety-heading'});
+  const safetyBody = element('div');
+  safety.append(element('h2', 'Experiment safety gate · SDK upgrades', {id:'safety-heading'}), safetyBody);
+  view.append(plane, experiment, safety);
+  let planeState;
+
+  async function loadPlane() {
+    const state = await api('control-plane');
+    if (token !== generation) return;
+    planeState = state;
+    planeBody.replaceChildren(element('p', (state.connected ? 'Connected · local evaluation refreshes every 5 seconds · identity '
+      : 'Flagsmith unreachable · using built-in defaults · identity ') + state.identity + ' · traits ' + JSON.stringify(state.traits), {class:'mono'}),
+      dataTable(['Flag', 'What it controls in HYDRA', 'Enabled', 'Served value', 'Variant', 'Source'],
+        Object.entries(state.flags).map(([name, flag]) => [name, flagPurpose[name] ?? '', flag.enabled ? 'On' : 'Off',
+          name === 'hydra_gate_policy' ? 'JSON · ' + Object.keys(state.policy).length + ' keys' : JSON.stringify(flag.value),
+          flag.variant ?? '—', flag.source + (flag.experiment ? ' · experiment ' + flag.experiment.name : '')]), 'HYDRA control-plane flags'));
+    const policy = element('details');
+    policy.append(element('summary', 'Gate policy served by hydra_gate_policy · ' + state.policy_source), pretty(state.policy));
+    const links = element('p');
+    links.append(link('Edit these flags in Flagsmith ↗', state.dashboard), document.createTextNode('   '),
+      link('Open the experiment in Flagsmith ↗', state.experiments_dashboard));
+    planeBody.append(policy, links);
+    if (state.dashboard_email) planeBody.append(element('p', 'Dashboard sign-in · ' + state.dashboard_email + ' · password in .hydra-local/control-plane.json', {class:'mono'}));
+  }
+
+  const trialStatus = element('p', '', {role:'status'});
+  async function loadExperiment() {
+    const data = await api('experiment');
+    if (token !== generation) return;
+    const record = data.experiment, decision = data.decision;
+    experimentBody.replaceChildren();
+    experimentBody.append(element('p', record.name + ' · ' + record.status + (record.started_at ? ' · started ' + record.started_at.slice(0, 16).replace('T', ' ') : ''), {class:'report-origin'}),
+      element('p', record.hypothesis, {class:'report-intro'}));
+    const banner = element('div', undefined, {class:'decision decision-' + decision.recommendation.toLowerCase()});
+    banner.append(element('strong', recommendations[decision.recommendation] ?? decision.recommendation),
+      element('span', decision.reason + (decision.as_of ? ' · Flagsmith results as of ' + decision.as_of.slice(11, 19) + ' UTC' : '')));
+    experimentBody.append(banner);
+    if (decision.metrics.length) {
+      experimentBody.append(dataTable(['Metric', 'Expectation', 'Uniform (control)', 'Boundary-biased', 'Lift', '95% credible interval', 'Chance to win', 'HYDRA reading'],
+        decision.metrics.map(row => [row.metric, row.expected_direction.replace('_', ' '),
+          percent(row.control_rate) + ' of ' + row.control_n, percent(row.variant_rate) + ' of ' + row.variant_n,
+          signed(row.lift), signed(row.ci_low) + ' to ' + signed(row.ci_high), percent(row.chance_to_win),
+          row.verdict.replaceAll('_', ' ')]), 'Flagsmith experiment results'));
+    }
+    const enrolled = data.exposures?.payload?.timeseries?.points?.reduce((totals, point) => {
+      for (const [key, count] of Object.entries(point.new_identities)) totals[key] = (totals[key] ?? 0) + count;
+      return totals;
+    }, {});
+    if (enrolled) experimentBody.append(element('p', 'Exposures recorded by Flagsmith · ' + Object.entries(enrolled)
+      .map(([key, count]) => key + ' ' + count).join(' · ') + ' · quarantined ' + (data.exposures.payload.excluded_identities ?? 0), {class:'mono'}));
+    const controls = element('form', undefined, {class:'comparison-controls', 'aria-label':'Run experiment traffic'});
+    controls.onsubmit = event => event.preventDefault();
+    const campaigns = field(controls, 'Campaigns', 'number', '120');
+    const cases = field(controls, 'Cases per campaign', 'number', '3');
+    controls.append(action('Run trial campaigns', async () => {
+      await api('experiment/trial', {campaigns:Number(campaigns.value), cases:Number(cases.value)});
+      trialStatus.textContent = 'Trial running · every campaign is a Flagsmith identity…';
+      pollTrial();
+    }, trialStatus), action('Refresh results in Flagsmith', async () => {
+      const result = await api('experiment/refresh', {});
+      trialStatus.textContent = 'Results ' + result.results + ' · exposures ' + result.exposures + '. Flagsmith allows one refresh every 5 minutes.';
+      setTimeout(() => loadExperiment().catch(() => {}), 2500);
+    }, trialStatus));
+    experimentBody.append(element('p', 'Each trial campaign is one Flagsmith identity. HYDRA calls get_experiment_flag to choose the generator and record the exposure. It then evaluates the generated cases in both official SDKs and sends override_branch_reached and default_branch_reached with track_event. No conversion rate is simulated.'),
+      controls, trialStatus);
+    const trial = data.last_trial;
+    if (trial) experimentBody.append(element('h3', 'Last local trial · batch ' + trial.batch),
+      dataTable(['Strategy served', 'Campaigns', 'Reached override', 'Reached default'], Object.entries(trial.summary).map(([name, row]) => [
+        name, row.campaigns, row.override_reached + ' (' + percent(row.override_reached / row.campaigns) + ')',
+        row.default_reached + ' (' + percent(row.default_reached / row.campaigns) + ')']), 'Local trial ledger'));
+    if (record.status === 'running') experimentBody.append(shipPanel(decision));
+    else experimentBody.append(element('p', 'This experiment has ended. Flagsmith now serves the shipped value from the same flag.'));
+    if (data.trial?.state === 'running') pollTrial();
+  }
+
+  function shipPanel(decision) {
+    const panel = element('details', undefined, {class:'ship-panel'});
+    panel.append(element('summary', 'Ship a variation with the same flag · requires human approval'));
+    const form = element('form', undefined, {class:'comparison-controls'});
+    form.onsubmit = event => event.preventDefault();
+    const choice = element('select');
+    for (const [value, name] of [['control', 'Keep uniform (control)'], ['boundary_biased', 'Ship boundary-biased']]) choice.append(element('option', name, {value}));
+    choice.value = decision.recommendation === 'SHIP_VARIATION' ? 'boundary_biased' : 'control';
+    const label = element('label', 'Decision');
+    label.append(choice);
+    form.append(label);
+    const confirmation = field(form, 'Type SHIP and the variant key to confirm', 'text', '');
+    const status = element('p', '', {role:'status'});
+    form.append(action('Approve and ship', async () => {
+      const result = await api('experiment/ship', {variant:choice.value, approved:true, confirmation:confirmation.value.trim()});
+      status.textContent = 'Experiment ' + result.status + ' · Flagsmith now serves ' + result.serves + ' to every campaign.';
+      await loadPlane();
+    }, status));
+    panel.append(element('p', 'HYDRA moves the experiment rollout to the chosen value, updates the environment default and completes the experiment through the Flagsmith Admin API. Campaigns read the same flag afterwards.'), form, status);
+    return panel;
+  }
+
+  function pollTrial() {
+    clearInterval(campaignPoll);
+    campaignPoll = setInterval(async () => {
+      try {
+        const data = await api('experiment');
+        if (token !== generation) return clearInterval(campaignPoll);
+        const trial = data.trial;
+        if (trial.state === 'running') trialStatus.textContent = 'Trial running · ' + trial.done + ' / ' + trial.total + ' campaigns evaluated';
+        else {
+          clearInterval(campaignPoll);
+          trialStatus.textContent = trial.state === 'completed' ? 'Trial finished. Events are batched to Flagsmith; refresh results to recompute statistics.'
+            : 'Trial ' + trial.state + (trial.error ? ' · ' + trial.error : '');
+          await loadExperiment();
+          trialStatus.textContent = trial.state === 'completed' ? 'Trial finished. Refresh results in Flagsmith to recompute statistics.' : trialStatus.textContent;
+        }
+      } catch (error) { trialStatus.textContent = error.message; }
+    }, 1500);
+  }
+
+  function renderSafety() {
+    safetyBody.replaceChildren();
+    const gateFlag = planeState?.flags?.hydra_cohort_gate;
+    if (gateFlag && !gateFlag.enabled) {
+      safetyBody.append(element('p', 'Turned off for this workbench identity by the Flagsmith flag hydra_cohort_gate.'));
+      return;
+    }
+    safetyBody.append(element('p', 'HYDRA captures the live environment document that contains the running experiment, evaluates the same cohort in each SDK and checks whether the upgrade moves identities between variations or loses the variant keys that exposure events need.'));
+    const form = element('form', undefined, {class:'comparison-controls'});
+    form.onsubmit = event => event.preventDefault();
+    const names = {python:'Python ' + (health.versions?.python ?? ''), '8.1.0':'Node 8.1.0', '8.1.1':'Node 8.1.1', current:'Node ' + (health.versions?.node ?? 'current')};
+    const choose = (title, selected) => {
+      const label = element('label', title);
+      const input = element('select');
+      for (const slot of health.cohort_slots ?? Object.keys(names)) input.append(element('option', names[slot] ?? slot, {value:slot}));
+      input.value = selected;
+      label.append(input);
+      form.append(label);
+      return input;
+    };
+    const baseline = choose('Baseline SDK', planeState?.policy?.baseline ?? '8.1.1');
+    const candidate = choose('Candidate SDK', planeState?.policy?.candidate ?? 'current');
+    const status = element('p', '', {role:'status'});
+    const result = element('div');
+    form.append(action('Check the live experiment cohort', async () => {
+      status.textContent = 'Capturing the experiment and evaluating ' + (planeState?.policy?.cohort_identities ?? 400) + ' identities per SDK…';
+      const data = await api('cohort-gate', {baseline:baseline.value, candidate:candidate.value});
+      if (token !== generation) return;
+      status.textContent = data.report.classification + ' · exit ' + data.exit_code + ' · policy from ' + data.policy_source;
+      result.replaceChildren(...cohortReport(data));
+    }, status));
+    safetyBody.append(form, status, result);
+  }
+
+  function cohortReport({report, exit_code, fixture}) {
+    const items = [];
+    const banner = element('div', undefined, {class:'decision ' + (exit_code === 0 ? 'decision-ship_variation' : 'decision-hold_guardrail_breached')});
+    banner.append(element('strong', report.classification.replaceAll('_', ' ')), element('span', report.reason.replaceAll('_', ' ') + '.'));
+    items.push(banner);
+    if (report.sdks) items.push(dataTable(['SDK', 'Release', 'Status', 'Values served', 'Variant keys reported'],
+      Object.entries(report.sdks).map(([slot, row]) => [slot === report.baseline_slot ? 'Baseline' : slot === report.candidate_slot ? 'Candidate' : 'Reference',
+        (row.sdk ?? '') + ' ' + (row.version ?? ''), row.status, row.values ? Object.entries(row.values).map(([k, v]) => k + ' ' + v).join(' · ') : row.reason ?? '—',
+        row.variants ? Object.entries(row.variants).map(([k, v]) => k + ' ' + v).join(' · ') : '—']), 'Cohort evaluation by SDK'));
+    if (report.moved_identities !== undefined) items.push(element('p', 'Moved identities ' + report.moved_identities + ' / ' + report.cohort_size
+      + ' · attribution lost ' + report.attribution_lost + ' · gained ' + report.attribution_gained, {class:'mono'}));
+    const health = report.split_health;
+    if (health) items.push(element('p', 'Split health · observed ' + Object.entries(health.observed).map(([k, v]) => k + ' ' + v).join(' · ')
+      + ' · χ² ' + health.chi_square + ' · p ' + health.p_value + (health.sample_ratio_mismatch ? ' · sample ratio mismatch' : ' · no sample ratio mismatch'), {class:'mono'}));
+    if (report.what_if?.length) items.push(element('h3', 'What would an edit to the running experiment do?'),
+      dataTable(['Edit', 'Identities that change variation', 'Share of cohort'], report.what_if.map(row => [row.edit, row.moved_variant, percent(row.moved_share)]),
+        'Experiment edit impact'));
+    const files = element('div', undefined, {class:'actions'});
+    const saved = element('p', '', {role:'status'});
+    files.append(action('Download cohort fixture for CI', async message => {
+      downloadJSON('hydra-experiment-cohort.json', fixture);
+      message.textContent = 'Fixture downloaded. Replay it offline with the command below.';
+    }, saved), action('Download gate report', async message => {
+      downloadJSON('hydra-cohort-gate.json', report);
+      message.textContent = 'Report downloaded.';
+    }, saved));
+    items.push(files, saved, element('pre', 'python hydra.py cohort-gate hydra-experiment-cohort.json --baseline ' + report.baseline_slot + ' --candidate ' + report.candidate_slot + ' --summary'));
+    return items;
+  }
+
+  try { await loadPlane(); } catch (error) { planeBody.textContent = error.message; }
+  renderSafety();
+  let gateEnabled = planeState?.flags?.hydra_cohort_gate?.enabled;
+  planePoll = setInterval(async () => {
+    try {
+      await loadPlane();
+      const enabled = planeState?.flags?.hydra_cohort_gate?.enabled;
+      if (enabled !== gateEnabled) { gateEnabled = enabled; renderSafety(); }
+    } catch (error) { /* keep the last flag readout */ }
+  }, 5000);
+  try { await loadExperiment(); } catch (error) { experimentBody.textContent = error.message; }
+}
+
 async function bench(id, token) {
   const runs = await api('runs');
   if (token !== generation) return;
@@ -646,6 +870,13 @@ async function bench(id, token) {
   const label = element('label', 'Generator family');
   label.append(family);
   form.append(label);
+  const strategy = element('select');
+  for (const [value, name] of [['flagsmith', 'Chosen by Flagsmith experiment'], ['uniform', 'Uniform'],
+    ['boundary-biased', 'Boundary-biased']]) strategy.append(element('option', name, {value}));
+  if (!health.control_plane) strategy.value = 'uniform';
+  const strategyLabel = element('label', 'Generator strategy');
+  strategyLabel.append(strategy);
+  form.append(strategyLabel);
   const diagnostics = element('details', undefined, {class: 'diagnostics'});
   diagnostics.append(element('summary', 'Diagnostics'));
   const injected = field(diagnostics, 'Inject a controlled fault ', 'checkbox', 'yes');
@@ -659,7 +890,8 @@ async function bench(id, token) {
     submit.disabled = true;
     try {
       const run = await api('runs', {seed: Number(seed.value), count: Number(count.value),
-        inject: injected.checked, families: family.selectedIndex ? [family.value] : health.default_families});
+        inject: injected.checked, families: family.selectedIndex ? [family.value] : health.default_families,
+        strategy: strategy.value});
       location.hash = 'run/' + run.id;
     } catch (error) { status.textContent = error.message; }
     finally { submit.disabled = false; }
@@ -972,11 +1204,12 @@ async function route() {
   view.replaceChildren();
   const [page, id] = location.hash.slice(1).split('/');
   for (const tab of document.querySelectorAll('header nav a')) {
-    if (tab.hash === (['upgrade','notebook'].includes(page) ? '#' + page : '#bench')) tab.setAttribute('aria-current','page');
+    if (tab.hash === (['upgrade','notebook','experiments'].includes(page) ? '#' + page : '#bench')) tab.setAttribute('aria-current','page');
     else tab.removeAttribute('aria-current');
   }
   try {
-    if (page === 'notebook') await notebookView(token,id);
+    if (page === 'experiments') await experimentsView(token);
+    else if (page === 'notebook') await notebookView(token,id);
     else if (page === 'upgrade') await upgradeView(token,id);
     else if (page === 'case' || page === 'reduction') await record(id, page === 'reduction', token);
     else await bench(page === 'run' ? id : undefined, token);

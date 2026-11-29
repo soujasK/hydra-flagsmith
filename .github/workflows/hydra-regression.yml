@@ -41,6 +41,13 @@ jobs:
           python hydra.py check-node-history fixtures/node-generated-273.json --slot 8.1.0 >reports/generated-affected.json || affected_status=$?
           test "$affected_status" -eq 1
           python hydra.py check-node-history fixtures/node-generated-273.json --slot 8.1.1 >reports/generated-corrected.json
+      - name: Experiment safety gate on the frozen Flagsmith experiment
+        shell: bash
+        run: |
+          python hydra.py cohort-gate fixtures/experiment-cohort.json --summary | tee reports/cohort-gate.txt
+          downgrade_status=0
+          python hydra.py cohort-gate fixtures/experiment-cohort.json --baseline current --candidate 8.1.1 --summary >reports/cohort-downgrade.txt || downgrade_status=$?
+          test "$downgrade_status" -eq 1
       - name: Capture self-hosted checkout and replay its browser export in CI
         shell: bash
         env:
@@ -50,6 +57,12 @@ jobs:
           export FLAGSMITH_DJANGO_SECRET="$(openssl rand -hex 32)"
           docker compose up -d --wait --wait-timeout 300
           python sandbox_smoke.py --connect-workbench
+          python controlplane.py
+          python hydra.py flags > reports/control-plane-flags.json
+          python hydra.py experiment trial --campaigns 120 --cases 3 | tee reports/experiment-trial.json
+          python hydra.py experiment refresh
+          python hydra.py cohort-capture reports/live-experiment-cohort.json
+          python hydra.py cohort-gate reports/live-experiment-cohort.json --policy-from-flagsmith --summary | tee reports/live-cohort-gate.txt
           python -m pip install playwright==1.65.2
           python -m playwright install --with-deps chromium
           python hydra.py serve >reports/workbench.log 2>&1 &

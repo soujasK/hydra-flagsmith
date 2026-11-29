@@ -1,10 +1,57 @@
 # HYDRA
 
-Will an SDK upgrade change what your checkout flag returns? HYDRA captures a configuration from self-hosted Flagsmith, checks it with the official Python and Node SDKs, and lets you compare two Node releases on a portable copy. A second investigation reproduces a documented Node regression and reduces it to a fixture you can keep in CI.
+**Is it safe to upgrade the Flagsmith SDK while an experiment is running, and did the experiment actually win?**
 
-[Watch the recorded upgrade investigation](demo/HYDRA-track3.mp4) or [open the running local workbench](http://127.0.0.1:8765/).
+HYDRA is a developer tool for self-hosted, open-source Flagsmith. It answers both questions with the official SDKs and with Flagsmith's own Experimentation engine:
 
-The [final verification matrix and scorecard](audit/FINAL_VERIFICATION.md) links to actual campaign, browser, SDK-spec and CI results.
+1. **Experiment safety gate.** It captures a running Flagsmith Experiment from your instance, evaluates the same cohort of identities in every SDK release you care about, and fails CI if an upgrade would move identities between variations or stop reporting the variant keys that exposure events need.
+2. **Release gate for flag outputs.** It checks that Python and Node return identical flags for the same frozen environment, compares Node releases, and reduces any disagreement to a fixture you can replay in CI.
+3. **HYDRA runs on Flagsmith itself.** Its gate policy, feature rollout and scenario generator are Flagsmith flags in a separate self-hosted project. A real Flagsmith Experiment decides which generator HYDRA uses, and Flagsmith's Bayesian results decide whether to ship it.
+
+[Watch the demo](demo/HYDRA-track3.mp4) · [Final verification matrix](audit/FINAL_VERIFICATION.md)
+
+## How HYDRA uses Flagsmith
+
+Everything below runs against **self-hosted Flagsmith 2.294.0** (open source, Docker Compose, PostgreSQL) and is provisioned as code through the Flagsmith Admin API.
+
+| Flagsmith capability | How HYDRA uses it | Where |
+| --- | --- | --- |
+| **Experimentation (open source)** | `EXPERIMENTATION_ENABLED=true` with the Flagsmith-database warehouse. HYDRA creates the warehouse connection, two metrics, the experiment and its 50/50 rollout, starts it, refreshes exposures and results, and ships the decision. | [compose.yaml](compose.yaml), [controlplane.py](controlplane.py) |
+| **Experiment metrics with a guardrail** | Primary `override_branch_reached` (expected *increase*) and guardrail `default_branch_reached` (expected *not decrease*). HYDRA reads Flagsmith's lift, credible interval and chance to win, and refuses to recommend shipping when the guardrail is breached. | `decide()` in [controlplane.py](controlplane.py) |
+| **`get_experiment_flag` and `track_event`** | Every campaign is one Flagsmith identity. The Python SDK chooses the campaign's generator and records the exposure. HYDRA evaluates the generated cases in both official SDKs and sends real conversion events. No conversion rate is simulated. | `run_campaign_trial()`, workbench campaigns |
+| **Multivariate flag with variant keys** | `hydra_generator_strategy` serves `uniform` (control) or `boundary-biased` (variant key `boundary_biased`). | HYDRA control plane |
+| **Ship the winner with the same flag** | After a human types the confirmation, HYDRA moves the experiment rollout to the chosen value, updates the environment default and completes the experiment through the Admin API. | Workbench **Experiments** page, `python hydra.py experiment ship --approve` |
+| **Remote config (JSON)** | `hydra_gate_policy` holds the safety gate's cohort size, baseline and candidate releases, and thresholds. Edit it in the Flagsmith dashboard and the workbench applies it within 5 seconds. | `ControlPlane.policy()` |
+| **Segments and segment overrides** | `hydra_cohort_gate` is off by default and released to the `experiment-owners` segment (trait `role`). The checkout demo uses a `reviewers` segment override. | Control plane, [sandbox_smoke.py](sandbox_smoke.py) |
+| **Local evaluation with a server-side key** | The workbench reads its flags in local-evaluation mode, refreshing every 5 seconds. A `default_flag_handler` keeps HYDRA working on built-in defaults if Flagsmith is unreachable. | `ControlPlane.client()` |
+| **Percentage-split bucketing** | The experiment rollout is a `PERCENTAGE_SPLIT` segment. HYDRA checks that every SDK buckets each identity the same way, tests the observed split for a sample ratio mismatch, and measures how many identities an edit to a live experiment would move. | [cohort.py](cohort.py) |
+| **Environment document** | Frozen once with the server-side key, then evaluated offline by Python 6.7.0 and Node 9.5.0, 8.1.1 and 8.1.0, so every comparison uses identical bytes. | `capture()`, `cohort-capture` |
+| **Identities, traits and tags** | Synthetic reviewer identities with traits, one identity per experiment campaign, and the `hydra-control-plane` tag on HYDRA's own flags. | Provisioning scripts |
+
+## What it found on real SDKs
+
+These numbers come from the live self-hosted instance and the pinned official SDKs. They are reproducible with the commands below.
+
+**Experiment on HYDRA's own generator** (200 campaigns of 3 cases, statistics from the Flagsmith results API, two independent runs):
+
+| Metric | Uniform (control) | Boundary-biased | Lift | 95% credible interval | Chance to win |
+| --- | --- | --- | --- | --- | --- |
+| Override branch reached (primary) | 64–66% | 96% | +45% to +48% | entirely above zero | > 99.99% |
+| Default branch reached (guardrail) | 97–100% | 76–79% | −21% | entirely below zero | ≈ 0% |
+
+**Decision: hold.** The variation wins its primary metric decisively but breaks the guardrail, so HYDRA keeps `uniform`. Shipping the primary-metric winner would have cut default-branch coverage by a fifth.
+
+**Experiment safety gate** on the running experiment (400 identities):
+
+| Upgrade | Result | Why |
+| --- | --- | --- |
+| Node 8.1.1 → 9.5.0 | `COHORT_STABLE_ATTRIBUTION_GAINED`, exit 0 | No identity moves. 9.5.0 adds the variant keys that exposure events need. |
+| Node 9.5.0 → 8.1.1 | `ATTRIBUTION_LOST`, exit 1 | Same values, but 8.1.x reports no variant key, so exposures can no longer be attributed. |
+| Python 6.7.0 vs Node 9.5.0 | `COHORT_STABLE`, exit 0 | Identical assignment and variant keys for all 400 identities. |
+
+What-if analysis on the same experiment: moving 10 points of traffic to the variation reassigns about 13% of the cohort, halving the rollout reassigns about 21%, and **recreating the experiment override reassigns about 44%**, because bucketing depends on the feature-state id.
+
+**Node SDK regression rediscovery:** HYDRA reproduces the documented Node 8.1.0 BigInt serialization failure on multivariate identity overrides ([issue #273](https://github.com/Flagsmith/flagsmith-nodejs-client/issues/273)), shows that 8.1.1 fixes it, and minimizes the witness from 2,413 to 1,389 bytes.
 
 ## Run the self-hosted demo
 
@@ -14,11 +61,43 @@ Start Docker with Compose v2 and use Python 3.12 to run this command from the pr
 python start_demo.py
 ```
 
-On first launch HYDRA generates local credentials, starts Flagsmith, provisions the checkout flag and reviewer segment, and verifies both official SDKs. Allow time for image downloads and database migrations. Successful startup prints the default value `standard`, the matching value `review`, and the workbench URL. Running the command again verifies the saved environment.
+On first launch HYDRA generates local credentials and starts Flagsmith with Experimentation enabled. It then provisions two projects: the **checkout** environment under test, and the **HYDRA control plane** with its flags, segment, metrics and running experiment. Finally it verifies both official SDKs. Allow time for image downloads and database migrations.
 
-### Make your first upgrade decision
+### Experiments in five minutes
 
-1. Open [the workbench](http://127.0.0.1:8765/), expand **Self-hosted Flagsmith**, and select **Evaluate captured trait variants**. The reviewer gets `review`. The identity with no plan gets `standard`.
+1. Open the **Experiments** page at `http://127.0.0.1:8765/#experiments` after local setup. The **Flagsmith control plane** table shows HYDRA's own flags as Flagsmith serves them to the workbench identity.
+2. Sign in to the local Flagsmith dashboard at `http://localhost:8000` with the email shown on the page. The password is in the ignored file `.hydra-local/control-plane.json`. Open **HYDRA control plane → Workbench**, edit `hydra_gate_policy` (for example `"cohort_identities": 600`) and watch the workbench apply it.
+3. Under **Experiment · generator strategy**, choose **Run trial campaigns** (120–200). Each campaign is a Flagsmith identity. Then choose **Refresh results in Flagsmith**. The table shows Flagsmith's lift, credible interval and chance to win for both metrics, with HYDRA's recommendation. The same experiment is visible on the Flagsmith **Experiments** page.
+4. Under **Experiment safety gate**, choose **Check the live experiment cohort**, then **Download cohort fixture for CI**.
+5. Optionally open **Ship a variation with the same flag**, type the confirmation and approve. Campaigns then read the shipped value from the same flag.
+
+The same flow from a terminal:
+
+```sh
+python hydra.py flags                                   # HYDRA's control-plane flags, as Flagsmith serves them
+python hydra.py experiment trial --campaigns 200        # campaigns as experiment traffic
+python hydra.py experiment refresh                      # ask Flagsmith to recompute results
+python hydra.py experiment status                       # Flagsmith results and HYDRA's decision (exit 1 = hold)
+python hydra.py cohort-capture my-experiment.json       # freeze the running experiment
+python hydra.py cohort-gate my-experiment.json --policy-from-flagsmith --summary
+python hydra.py fuzz --seed 7 --cases 4 --strategy flagsmith   # let the experiment choose the generator
+```
+
+`python hydra.py experiment ship --variant control --approve` ships a decision. It changes Flagsmith, so it requires `--approve`.
+
+### Experiment gate exit codes
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Every identity keeps its value and variant key (attribution may be gained) |
+| 1 | The upgrade moves identities between variations, or loses or lacks variant keys |
+| 2 | Invalid fixture, no running experiment for the feature, or an SDK could not evaluate |
+
+CI runs the gate on the checked-in [fixtures/experiment-cohort.json](fixtures/experiment-cohort.json) and expects the downgrade to fail. It then provisions a fresh self-hosted instance, runs a trial and gates the live experiment. See [the workflow](.github/workflows/hydra-regression.yml).
+
+### Checkout upgrade decision
+
+1. Open the workbench at `http://127.0.0.1:8765/`, expand **Self-hosted Flagsmith**, and select **Evaluate captured trait variants**. The reviewer gets `review`. The identity with no plan gets `standard`.
 2. Choose **Run portable checkout campaign**. When the ledger reads **4 / 4 evaluated**, open case **2**, then **Compare Node releases**. Choose **Compare selected releases**. With 8.1.1 and 9.5.0, both return `review` twice and the gate exits 0.
 3. Choose **Download comparison JSON** to share the two observations, repeat attempts, and snapshot digests. **Return to the captured checkout case → Export evidence** downloads the input another developer can replay.
 
@@ -33,15 +112,17 @@ The expected result is `DOCUMENTED_FIX (exit 0)`. Node 8.1.0 raises `BIGINT_SERI
 Use `docker compose --profile workbench stop` to stop the demo and preserve its data. If the default ports are in use, set `HYDRA_FLAGSMITH_PORT` and `HYDRA_PORT` to available ports in your shell before starting. Keep the local credentials and volumes together between runs.
 
 ```text
-Synthetic fixture or local Flagsmith capture
-                  |
-          Frozen environment JSON
-             /             \
-     Python SDK          Node SDK
-             \             /
-        Comparison and invariants
-                  |
-    SQLite ledger → reduction → replay fixture
+ HYDRA control plane (Flagsmith project)       Checkout project under test (Flagsmith)
+ flags · segment · experiment · metrics         flag · reviewer segment · identities
+        |  local evaluation + events                    |  environment document
+        v                                               v
+   HYDRA workbench / CLI  ---- frozen environment JSON ---+
+        |                        /                \
+        |                 Python SDK            Node SDKs (8.1.0 · 8.1.1 · 9.5.0)
+        |                        \                /
+        |             comparison · cohort gate · invariants
+        v                               |
+ Flagsmith results API       SQLite ledger → reduction → CI fixture
 ```
 
 ## Offline quickstart
