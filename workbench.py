@@ -20,7 +20,7 @@ from hydra import (DEFAULT_FAMILIES, FAMILIES, ROOT, STRATEGIES, CampaignCoverag
                    replay, run_campaign, spec_proposal, versions)
 from controlplane import (COHORT_FLAG, GUARDRAIL_EVENT, PRIMARY_EVENT, STRATEGY_FLAG, ControlPlane,
                           branch_outcome, decide, run_trial)
-from cohort import RELEASE, SLOTS, cohort_identities, evaluate_cohort, experiment_rollouts, fixture_from_document, gate
+from cohort import RELEASE, SLOTS, cohort_identities, nearest_safe_release, evaluate_cohort, experiment_rollouts, fixture_from_document, gate
 
 POOL = ThreadPoolExecutor(max_workers=2)
 TRIAL_POOL = ThreadPoolExecutor(max_workers=1)
@@ -803,6 +803,9 @@ class Handler(BaseHTTPRequestHandler):
                     fixture = fixture_from_document(document, STRATEGY_FLAG, "live-self-hosted-experiment",
                                                     policy, live_snapshot=digest(document))
                     report, code = gate(fixture, baseline, candidate)
+                    if code == 1:
+                        report["suggestion"] = nearest_safe_release(fixture, report["baseline_slot"],
+                                                                    report["candidate_slot"])
                 finally:
                     COHORT_LOCK.release()
                 return self.send_data({"report": report, "exit_code": code, "fixture": fixture,

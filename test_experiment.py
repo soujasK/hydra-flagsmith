@@ -148,6 +148,15 @@ class ReusableGate(unittest.TestCase):
         report, code = gate(load(), "node@9.5.0", "current")
         self.assertEqual((report["classification"], code), ("UNSUPPORTED_COMPARISON", 2))
 
+    def test_advisor_names_the_nearest_safe_release(self):
+        fixture = load()
+        suggestion = cohort.nearest_safe_release(fixture, "current", "8.1.1", cohort=50)
+        self.assertEqual(suggestion["release"], "node@9.3.0")
+        self.assertTrue(all(row["exit_code"] != 0 for row in suggestion["tried"][:-1]))
+        report, code = gate(fixture, "current", "8.1.1", include_what_if=False)
+        report["suggestion"] = suggestion
+        self.assertIn("Nearest safe release: `node@9.3.0`", cohort.gate_markdown(report, code))
+
     def test_candidate_crash_blocks_the_upgrade(self):
         crashed = {"slot": "8.1.0", "sdk": "node", "version": "8.1.0", "status": "EXECUTION_FAILURE",
                    "reason": "BIGINT_SERIALIZATION"}

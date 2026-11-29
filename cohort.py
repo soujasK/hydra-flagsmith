@@ -467,8 +467,15 @@ def gate_markdown(report, code):
                   "| Edit | Identities that change variation | Share |", "| --- | --- | --- |"]
         lines += [f"| {row['edit']} | {row['moved_variant']} | {row['moved_share']:.1%} |" for row in report["what_if"]]
         lines += ["", "</details>"]
+    suggestion = report.get("suggestion")
+    if code == 1 and suggestion and suggestion.get("release"):
+        lines += ["", f"**✅ Nearest safe release: `{suggestion['release']}`**, gated against this same experiment "
+                      f"({suggestion['cohort']} identities, {suggestion['classification'].replace('_', ' ').lower()}). "
+                      f"Checked {len(suggestion['tried'])} newer release(s)."]
+    elif code == 1 and suggestion:
+        lines += ["", f"No safe newer release found among {len(suggestion['tried'])} checked."]
     if code == 1:
-        lines += ["", "To find the nearest safe release, run `python hydra.py cohort-matrix <fixture>` "
+        lines += ["", "Full picture: run `python hydra.py cohort-matrix <fixture>` "
                       "([matrix for 66 official releases](https://github.com/soujasK/hydra-flagsmith/blob/main/audit/sdk-experiment-matrix.md))."]
     if report.get("snapshot"):
         lines += ["", f"<sub>Evaluated environment document SHA-256 `{report['snapshot']}` · "
@@ -546,3 +553,39 @@ def release_from_manifest(text, name=""):
         if match:
             return f"python@{match.group(1)}"
     return None
+
+
+def _release_key(release):
+    return tuple(int(part) for part in release.split("@")[1].split("."))
+
+
+def nearest_safe_release(fixture, baseline, candidate, cohort=200, limit=12):
+    """When a change is unsafe, gate newer releases of the candidate's SDK and return the first one that passes."""
+    try:
+        slot = normalize_slot(candidate)
+    except ValueError:
+        return None
+    if RELEASE.match(slot):
+        sdk = slot.split("@")[0]
+        floor = _release_key(slot)
+    elif slot == "python":
+        sdk, floor = "python", tuple(int(p) for p in versions()["python"].split("."))
+    else:
+        sdk = "node"
+        try:
+            floor = tuple(int(p) for p in json.loads((ROOT / "node_modules" / PACKAGES[slot] / "package.json").read_text())["version"].split("."))
+        except (OSError, ValueError, KeyError):
+            return None
+    releases = NODE_RELEASES if sdk == "node" else PYTHON_RELEASES
+    tried = []
+    for release in releases:
+        name = f"{sdk}@{release}"
+        if _release_key(name) <= floor:
+            continue
+        if len(tried) >= limit:
+            break
+        report, code = gate(fixture, baseline, name, {"cohort_identities": cohort}, include_what_if=False)
+        tried.append({"release": name, "classification": report["classification"], "exit_code": code})
+        if code == 0:
+            return {"release": name, "classification": report["classification"], "tried": tried, "cohort": cohort}
+    return {"release": None, "tried": tried, "cohort": cohort}

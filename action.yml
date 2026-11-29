@@ -36,6 +36,9 @@ inputs:
   fail-on-unsafe:
     description: Fail the step when the gate does not pass. Set to "false" to only report.
     default: "true"
+  suggest-safe-release:
+    description: When the change is unsafe, gate newer releases of the same SDK and name the nearest one that passes.
+    default: "true"
   comment-on-pr:
     description: "On pull_request events, post the report as one pull-request comment that is updated on every push (needs `pull-requests: write`)."
     default: "true"
@@ -96,6 +99,7 @@ runs:
         INPUT_MAX_MOVED: ${{ inputs.max-moved-identities }}
         INPUT_FAIL: ${{ inputs.fail-on-unsafe }}
         INPUT_MANIFEST: ${{ inputs.sdk-manifest }}
+        INPUT_SUGGEST: ${{ inputs.suggest-safe-release }}
         BASE_SHA: ${{ github.event.pull_request.base.sha }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
@@ -135,10 +139,11 @@ runs:
         fi
         echo "baseline=$INPUT_BASELINE" >> "$GITHUB_OUTPUT"
         echo "candidate=$INPUT_CANDIDATE" >> "$GITHUB_OUTPUT"
+        SUGGEST=""; [ "$INPUT_SUGGEST" = "true" ] && SUGGEST="--suggest"
         status=0
         python "$HYDRA" cohort-gate "$fixture" --baseline "$INPUT_BASELINE" --candidate "$INPUT_CANDIDATE" \
           --cohort-identities "$INPUT_COHORT" --max-moved-identities "$INPUT_MAX_MOVED" \
-          --report "$out/cohort-gate.json" --markdown "$out/cohort-gate.md" --summary || status=$?
+          --report "$out/cohort-gate.json" --markdown "$out/cohort-gate.md" --summary $SUGGEST || status=$?
         cat "$out/cohort-gate.md" >> "$GITHUB_STEP_SUMMARY"
         python - "$out/cohort-gate.json" >> "$GITHUB_OUTPUT" <<'PY'
         import json, sys

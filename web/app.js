@@ -835,6 +835,14 @@ async function experimentsView(token) {
     const banner = element('div', undefined, {class:'decision ' + (exit_code === 0 ? 'decision-ship_variation' : 'decision-hold_guardrail_breached')});
     banner.append(element('strong', report.classification.replaceAll('_', ' ')), element('span', report.reason.replaceAll('_', ' ') + '.'));
     items.push(banner);
+    const suggestion = report.suggestion;
+    if (suggestion) {
+      const advice = element('div', undefined, {class:'decision ' + (suggestion.release ? 'decision-ship_variation' : 'decision-do_not_act')});
+      advice.append(element('strong', suggestion.release ? 'Nearest safe release: ' + suggestion.release : 'No safe newer release found'),
+        element('span', 'Gated against this same live experiment · checked ' + suggestion.tried.length + ' newer release(s): '
+          + suggestion.tried.map(row => row.release.split('@')[1] + (row.exit_code === 0 ? ' ✓' : ' ✗')).join(' · ')));
+      items.push(advice);
+    }
     if (report.sdks) items.push(dataTable(['SDK', 'Release', 'Status', 'Values served', 'Variant keys reported'],
       Object.entries(report.sdks).map(([slot, row]) => [slot === report.baseline_slot ? 'Baseline' : slot === report.candidate_slot ? 'Candidate' : 'Reference',
         (row.sdk ?? '') + ' ' + (row.version ?? ''), row.status, row.values ? Object.entries(row.values).map(([k, v]) => k + ' ' + v).join(' · ') : row.reason ?? '—',
