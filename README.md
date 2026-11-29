@@ -52,7 +52,7 @@ Re-run the realism scenarios with `python docs/edit_guard_realism.py` (it restor
 
 **Known limits.**
 - **Flagsmith Cloud is untested.** The gate only needs the standard server-side `environment-document` endpoint, which Cloud also serves.
-- **Real identities need an export.**  gates your real identities with their traits. Without it, the gate uses 400 synthetic IDs, which is representative for percentage splits.
+- **Real identities need an export.** `python hydra.py cohort-gate FIXTURE --identities users.json` gates your real identities with their traits. Without it, the gate uses 400 synthetic IDs, which is representative for percentage splits.
 - **Bursts can blur credit between edits.** When edits overlap within a second, the users moved can be credited to the concurrent edit of another flag. No change is lost or double-counted, and the final state always converges.
 - **The edit guard measures assignment with the Python SDK.** The cross-SDK comparison is the job of the upgrade gate.
 - **Matrix results are for this experiment's shape:** a multivariate segment override on a percentage-split segment. Run `cohort-matrix` on your own captured experiment.
