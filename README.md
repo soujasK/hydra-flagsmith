@@ -10,7 +10,7 @@ HYDRA is a developer tool for self-hosted, open-source Flagsmith. It answers bot
 
 [![HYDRA regression](https://github.com/soujasK/hydra-flagsmith/actions/workflows/hydra-regression.yml/badge.svg)](https://github.com/soujasK/hydra-flagsmith/actions/workflows/hydra-regression.yml)
 
-[Watch the demo](demo/HYDRA-track3.mp4) · [Use it in your CI](#add-the-experiment-safety-gate-to-your-ci) · [See it comment on real pull requests](https://github.com/soujasK/hydra-flagsmith/pulls) · [66-release matrix](audit/sdk-experiment-matrix.md) · [What's verified](#whats-verified-and-what-isnt)
+[▶ Watch the demo on YouTube](https://youtu.be/6QmD4Oz6q64) · [Use it in your CI](#add-the-experiment-safety-gate-to-your-ci) · [See it comment on real pull requests](https://github.com/soujasK/hydra-flagsmith/pulls) · [66-release matrix](audit/sdk-experiment-matrix.md) · [What's verified](#whats-verified-and-what-isnt)
 
 ## What HYDRA found in 66 official Flagsmith SDK releases
 
