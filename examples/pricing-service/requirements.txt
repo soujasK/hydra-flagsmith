@@ -1,3 +1,3 @@
 # Example Python service that serves a running Flagsmith experiment.
 # Bumping the SDK below triggers the HYDRA experiment safety gate on the pull request.
-flagsmith==5.5.0
+flagsmith==6.7.0
